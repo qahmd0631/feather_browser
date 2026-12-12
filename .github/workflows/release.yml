@@ -90,11 +90,15 @@ jobs:
           printf '%s' "${RELEASE_KEYSTORE_BASE64}" | base64 --decode > agen-release-key.jks
           chmod 600 agen-release-key.jks
 
-          # Fail early on a wrong password or alias instead of after the build.
+          if [ ! -s agen-release-key.jks ]; then
+            echo "::error::RELEASE_KEYSTORE_BASE64 decoded to an empty keystore."
+            exit 1
+          fi
+
+          # keytool -list validates the keystore and alias; Gradle validates the key password during signing.
           keytool -list -keystore agen-release-key.jks \
             -alias "${KEY_ALIAS}" \
-            -storepass "${STORE_PASSWORD}" \
-            -keypass "${KEY_PASSWORD}" > /dev/null
+            -storepass "${STORE_PASSWORD}" > /dev/null
 
           echo "KEYSTORE_PATH=${GITHUB_WORKSPACE}/agen-release-key.jks" >> "${GITHUB_ENV}"
 
@@ -132,8 +136,7 @@ jobs:
 
           EXPECTED=$(keytool -list -v -keystore agen-release-key.jks \
             -alias "${KEY_ALIAS}" \
-            -storepass "${STORE_PASSWORD}" \
-            -keypass "${KEY_PASSWORD}" 2>/dev/null \
+            -storepass "${STORE_PASSWORD}" 2>/dev/null \
             | sed -n -E 's/.*SHA-?256: //p' | head -n 1 | tr '[:lower:]' '[:upper:]' | tr -d '[:space:]:')
           ACTUAL=$(sed -n 's/.*SHA-256 digest: //p' apk-certs.txt | head -n 1 | tr '[:lower:]' '[:upper:]' | tr -d '[:space:]:')
 

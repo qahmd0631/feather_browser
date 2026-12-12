@@ -42,11 +42,7 @@ val releaseBuildTaskNames = setOf(
   "packageRelease",
   "packageReleaseBundle",
   "signReleaseBundle",
-  "installRelease",
-  "assemble",
-  "bundle",
-  "build",
-  "publish"
+  "installRelease"
 )
 
 val requestedReleaseBuild = gradle.startParameter.taskNames.any { taskName ->

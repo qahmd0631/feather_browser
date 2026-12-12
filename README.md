@@ -206,7 +206,6 @@ Open your terminal (Linux, macOS, or Windows Git Bash / WSL) and run:
 ```bash
 read -rsp "Store password: " STORE_PASSWORD && echo
 read -rsp "Key password: " KEY_PASSWORD && echo
-export STORE_PASSWORD KEY_PASSWORD
 
 keytool -genkeypair -v \
   -keystore agen-release-key.jks \
@@ -214,6 +213,7 @@ keytool -genkeypair -v \
   -keyalg RSA \
   -keysize 2048 \
   -validity 10000 \
+  -storetype PKCS12 \
   -storepass:env STORE_PASSWORD \
   -keypass:env KEY_PASSWORD \
   -dname "CN=AGEN Browser, OU=Mobile, O=AGEN, L=San Francisco, ST=California, C=US"
@@ -223,13 +223,25 @@ unset STORE_PASSWORD KEY_PASSWORD
 
 On Windows PowerShell, use the backtick as the line-continuation character:
 ```powershell
-keytool -genkeypair -v `
-  -keystore "$HOME\agen-release-key.jks" `
-  -alias agen_release_key `
-  -keyalg RSA -keysize 2048 -validity 10000 `
-  -storepass "<strong-store-password>" `
-  -keypass "<strong-key-password>" `
-  -dname "CN=AGEN Browser, OU=Mobile, O=AGEN, L=San Francisco, ST=California, C=US"
+$storePassword = Read-Host "Store password" -AsSecureString
+$keyPassword = Read-Host "Key password" -AsSecureString
+$env:STORE_PASSWORD = [System.Net.NetworkCredential]::new("", $storePassword).Password
+$env:KEY_PASSWORD = [System.Net.NetworkCredential]::new("", $keyPassword).Password
+
+try {
+  keytool -genkeypair -v `
+    -keystore "$HOME\agen-release-key.jks" `
+    -alias agen_release_key `
+    -keyalg RSA -keysize 2048 -validity 10000 `
+    -storetype PKCS12 `
+    -storepass:env STORE_PASSWORD `
+    -keypass:env KEY_PASSWORD `
+    -dname "CN=AGEN Browser, OU=Mobile, O=AGEN, L=San Francisco, ST=California, C=US"
+}
+finally {
+  Remove-Item Env:STORE_PASSWORD -ErrorAction SilentlyContinue
+  Remove-Item Env:KEY_PASSWORD -ErrorAction SilentlyContinue
+}
 ```
 
 *(Use unique, strong passwords and store them only in a password manager or CI secrets. Back up `agen-release-key.jks` safely—if it is lost, existing users cannot update without uninstalling.)*
@@ -267,7 +279,7 @@ The repository's `.github/workflows/release.yml` is already pre-configured to:
 - Refuse to build if any of the four signing secrets is missing (no auto-generated keys).
 - Verify that the built APK's certificate SHA-256 matches the configured keystore before publishing.
 - Increment the version code monotonically (`APP_VERSION_CODE = 100 + run_number`).
-- Compile an R8-optimized release APK (`AGEN-Browser-v1.0.x.apk`) and AAB.
+- Compile R8-optimized release APK and AAB artifacts.
 - Generate SHA-256 checksums and publish an official GitHub Release with downloadable APK and AAB assets.
 
 #### Step 5: Updating Your Phone In-Place

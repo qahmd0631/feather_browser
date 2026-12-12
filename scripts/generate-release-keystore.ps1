@@ -121,15 +121,25 @@ if ($parent -and -not (Test-Path $parent)) {
 Write-Host ""
 Write-Host "Creating keystore..." -ForegroundColor Cyan
 
-& $keytool -genkeypair -v `
-    -keystore $KeystorePath `
-    -alias $Alias `
-    -keyalg RSA `
-    -keysize 2048 `
-    -validity 10000 `
-    -storepass $password `
-    -keypass $password `
-    -dname $DistinguishedName
+$env:AGEN_STORE_PASSWORD = $password
+$env:AGEN_KEY_PASSWORD = $password
+
+try {
+    & $keytool -genkeypair -v `
+        -keystore $KeystorePath `
+        -alias $Alias `
+        -keyalg RSA `
+        -keysize 2048 `
+        -validity 10000 `
+        -storetype PKCS12 `
+        -storepass:env AGEN_STORE_PASSWORD `
+        -keypass:env AGEN_KEY_PASSWORD `
+        -dname $DistinguishedName
+}
+finally {
+    Remove-Item Env:AGEN_STORE_PASSWORD -ErrorAction SilentlyContinue
+    Remove-Item Env:AGEN_KEY_PASSWORD -ErrorAction SilentlyContinue
+}
 
 if ($LASTEXITCODE -ne 0) {
     throw "keytool failed with exit code $LASTEXITCODE. The keystore may be incomplete; delete it before retrying."
@@ -138,7 +148,14 @@ if ($LASTEXITCODE -ne 0) {
 Write-Host ""
 Write-Host "Verifying keystore..." -ForegroundColor Cyan
 
-$details = & $keytool -list -v -keystore $KeystorePath -alias $Alias -storepass $password 2>&1
+$env:AGEN_STORE_PASSWORD = $password
+try {
+    $details = & $keytool -list -v -keystore $KeystorePath -alias $Alias -storepass:env AGEN_STORE_PASSWORD 2>&1
+}
+finally {
+    Remove-Item Env:AGEN_STORE_PASSWORD -ErrorAction SilentlyContinue
+}
+
 if ($LASTEXITCODE -ne 0) {
     throw "Could not read the new keystore. Delete it and try again."
 }
