@@ -191,7 +191,7 @@ When downloading consecutive APK builds without a persistent release keystore, e
 Open-source Android applications solve the **signature-conflict** problem permanently by creating **one persistent Release Keystore**, storing it securely as a GitHub Repository Secret, and letting GitHub Actions automatically sign every release with this exact same certificate. This guarantees in-place updates; it does not remove every generic Play Protect warning for sideloaded APKs (see Step 5).
 
 #### Step 1: Generate Your Permanent Keystore Locally
-On Windows, the included helper is the easiest option. It hides the password while typing, creates `$HOME\feather-release.keystore`, verifies it, and writes `keystore_base64.txt` in the repository root:
+On Windows, the included helper is the easiest option. It hides the password while typing, creates `$HOME\agen-release-key.jks`, verifies it, and writes `keystore_base64.txt` in the repository root:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\scripts\generate-release-keystore.ps1
@@ -204,29 +204,35 @@ It prints the certificate SHA-256 and the exact secret names/values you need in 
 
 Open your terminal (Linux, macOS, or Windows Git Bash / WSL) and run:
 ```bash
+read -rsp "Store password: " STORE_PASSWORD && echo
+read -rsp "Key password: " KEY_PASSWORD && echo
+export STORE_PASSWORD KEY_PASSWORD
+
 keytool -genkeypair -v \
-  -keystore release.keystore \
-  -alias feather_release_key \
+  -keystore agen-release-key.jks \
+  -alias agen_release_key \
   -keyalg RSA \
   -keysize 2048 \
   -validity 10000 \
-  -storepass <strong-store-password> \
-  -keypass <strong-key-password> \
-  -dname "CN=Feather Browser, OU=Mobile, O=Feather Privacy, L=San Francisco, ST=California, C=US"
+  -storepass:env STORE_PASSWORD \
+  -keypass:env KEY_PASSWORD \
+  -dname "CN=AGEN Browser, OU=Mobile, O=AGEN, L=San Francisco, ST=California, C=US"
+
+unset STORE_PASSWORD KEY_PASSWORD
 ```
 
 On Windows PowerShell, use the backtick as the line-continuation character:
 ```powershell
 keytool -genkeypair -v `
-  -keystore "$HOME\feather-release.keystore" `
-  -alias feather_release_key `
+  -keystore "$HOME\agen-release-key.jks" `
+  -alias agen_release_key `
   -keyalg RSA -keysize 2048 -validity 10000 `
   -storepass "<strong-store-password>" `
   -keypass "<strong-key-password>" `
-  -dname "CN=Feather Browser, OU=Mobile, O=Feather Privacy, L=San Francisco, ST=California, C=US"
+  -dname "CN=AGEN Browser, OU=Mobile, O=AGEN, L=San Francisco, ST=California, C=US"
 ```
 
-*(Use unique, strong passwords and store them only in a password manager or CI secrets. Back up `release.keystore` safely—if it is lost, existing users cannot update without uninstalling.)*
+*(Use unique, strong passwords and store them only in a password manager or CI secrets. Back up `agen-release-key.jks` safely—if it is lost, existing users cannot update without uninstalling.)*
 
 </details>
 
@@ -234,11 +240,11 @@ keytool -genkeypair -v `
 If you used the helper script, `keystore_base64.txt` is already created—skip to Step 3. Otherwise, encode the binary keystore file into a clean string so it can be safely stored in GitHub:
 ```bash
 # On Linux / macOS:
-base64 -w 0 release.keystore > keystore_base64.txt
-# (On macOS if -w 0 is unsupported: base64 -i release.keystore | tr -d '\n' > keystore_base64.txt)
+base64 -w 0 agen-release-key.jks > keystore_base64.txt
+# (On macOS if -w 0 is unsupported: base64 -i agen-release-key.jks | tr -d '\n' > keystore_base64.txt)
 
 # On Windows PowerShell (matching the $HOME path from Step 1):
-[Convert]::ToBase64String([IO.File]::ReadAllBytes("$HOME\feather-release.keystore")) |
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("$HOME\agen-release-key.jks")) |
   Set-Content -NoNewline -Encoding ASCII keystore_base64.txt
 ```
 
@@ -250,7 +256,7 @@ base64 -w 0 release.keystore > keystore_base64.txt
    - **Secret:** Paste the entire contents of `keystore_base64.txt`.
 4. Add these repository secrets as well:
    - `STORE_PASSWORD`
-   - `KEY_ALIAS` (for example `feather_release_key`)
+   - `KEY_ALIAS` (for example `agen_release_key`)
    - `KEY_PASSWORD`
 
 > All four secrets are required. The workflow intentionally **fails** if any of them is missing, instead of generating a new key. This is what prevents a differently signed APK from ever being published.
@@ -261,8 +267,8 @@ The repository's `.github/workflows/release.yml` is already pre-configured to:
 - Refuse to build if any of the four signing secrets is missing (no auto-generated keys).
 - Verify that the built APK's certificate SHA-256 matches the configured keystore before publishing.
 - Increment the version code monotonically (`APP_VERSION_CODE = 100 + run_number`).
-- Compile an R8-optimized release APK (`Feather-Browser-v1.0.x.apk`).
-- Generate SHA-256 checksums and publish an official GitHub Release with downloadable APK assets.
+- Compile an R8-optimized release APK (`AGEN-Browser-v1.0.x.apk`) and AAB.
+- Generate SHA-256 checksums and publish an official GitHub Release with downloadable APK and AAB assets.
 
 #### Step 5: Updating Your Phone In-Place
 1. **One-time uninstall:** uninstall any prior test/debug/release build whose signing key you do not control. Android cannot replace an app signed with a different certificate.
@@ -285,7 +291,7 @@ If the warning says the app is harmful or blocked, file the official **Play Prot
 
 https://support.google.com/googleplay/android-developer/contact/protectappeals
 
-You need the package name (`apps.feather.browser`), the SHA-256 of the exact APK as uploaded to VirusTotal, and a short explanation. Decisions are final and Google does not reply to the appeal.
+You need the package name (`com.agen.browser`), the SHA-256 of the exact APK as uploaded to VirusTotal, and a short explanation. Decisions are final and Google does not reply to the appeal.
 
 **Permanent public fix: Google Play**
 - Create a [Play Console](https://play.google.com/console) account (one-time registration fee, currently US$25).
@@ -304,9 +310,9 @@ Google is rolling out developer verification for sideloaded apps. Regional enfor
 For local builds, copy `keystore.properties.example` to `keystore.properties` in the repository root (it is git-ignored) and fill in your values:
 
 ```properties
-storeFile=C:/keys/feather-release.keystore
+storeFile=C:/keys/agen-release-key.jks
 storePassword=your-store-password
-keyAlias=feather_release_key
+keyAlias=agen_release_key
 keyPassword=your-key-password
 ```
 
@@ -326,7 +332,7 @@ Output: `app/build/outputs/apk/release/app-release.apk`
 
 #### Troubleshooting
 - **"App not installed" / signature conflict:** the new APK is signed with a different key than the installed app. Uninstall the old app once, then install the new build.
-- **Update blocked after changing `applicationId`:** Android treats it as a different app. Keep `apps.feather.browser` for in-place updates.
+- **Update blocked after changing `applicationId`:** Android treats it as a different app. Keep `com.agen.browser` for in-place updates.
 - **Update blocked because of a lower version:** increase `APP_VERSION_CODE` above the installed version.
 - **Lost keystore:** there is no recovery. Existing users must uninstall before installing a build signed with a new key.
 - **Play Protect warning on every update:** expected for sideloaded APKs. See [Google Play Protect & Google Play Distribution](#google-play-protect--google-play-distribution) above.

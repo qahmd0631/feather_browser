@@ -86,28 +86,33 @@ jobs:
             exit 1
           fi
 
-          echo "Decoding permanent release.keystore from RELEASE_KEYSTORE_BASE64..."
-          printf '%s' "${RELEASE_KEYSTORE_BASE64}" | base64 -d > release.keystore
+          echo "Decoding permanent agen-release-key.jks from RELEASE_KEYSTORE_BASE64..."
+          printf '%s' "${RELEASE_KEYSTORE_BASE64}" | base64 --decode > agen-release-key.jks
+          chmod 600 agen-release-key.jks
 
           # Fail early on a wrong password or alias instead of after the build.
-          keytool -list -keystore release.keystore -alias "${KEY_ALIAS}" -storepass "${STORE_PASSWORD}" > /dev/null
+          keytool -list -keystore agen-release-key.jks \
+            -alias "${KEY_ALIAS}" \
+            -storepass "${STORE_PASSWORD}" \
+            -keypass "${KEY_PASSWORD}" > /dev/null
 
-          echo "KEYSTORE_PATH=${GITHUB_WORKSPACE}/release.keystore" >> "${GITHUB_ENV}"
+          echo "KEYSTORE_PATH=${GITHUB_WORKSPACE}/agen-release-key.jks" >> "${GITHUB_ENV}"
 
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
-      - name: Build Release APK
+      - name: Build Release APK and AAB
         env:
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: ./gradlew assembleRelease --build-cache --parallel -Dorg.gradle.jvmargs="-Xmx4096m -XX:+UseParallelGC" --stacktrace
+        run: ./gradlew assembleRelease bundleRelease --build-cache --parallel -Dorg.gradle.jvmargs="-Xmx4096m -XX:+UseParallelGC" --stacktrace
 
       - name: Verify APK signature matches release keystore
         env:
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           set -euo pipefail
 
@@ -125,7 +130,10 @@ jobs:
 
           "${APKSIGNER}" verify --print-certs "${APK}" | tee apk-certs.txt
 
-          EXPECTED=$(keytool -list -v -keystore release.keystore -alias "${KEY_ALIAS}" -storepass "${STORE_PASSWORD}" 2>/dev/null \
+          EXPECTED=$(keytool -list -v -keystore agen-release-key.jks \
+            -alias "${KEY_ALIAS}" \
+            -storepass "${STORE_PASSWORD}" \
+            -keypass "${KEY_PASSWORD}" 2>/dev/null \
             | sed -n -E 's/.*SHA-?256: //p' | head -n 1 | tr '[:lower:]' '[:upper:]' | tr -d '[:space:]:')
           ACTUAL=$(sed -n 's/.*SHA-256 digest: //p' apk-certs.txt | head -n 1 | tr '[:lower:]' '[:upper:]' | tr -d '[:space:]:')
 
@@ -144,7 +152,8 @@ jobs:
           TAG="${{ steps.version_step.outputs.tag }}"
           VER="${{ steps.version_step.outputs.version }}"
           mkdir -p release-assets
-          APK_NAME="Feather-Browser-${TAG}.apk"
+          APK_NAME="AGEN-Browser-${TAG}.apk"
+          AAB_NAME="AGEN-Browser-${TAG}.aab"
           FOUND_APK=$(find app/build/outputs/apk/release -name "*.apk" 2>/dev/null | head -n 1)
           if [ -z "$FOUND_APK" ]; then
             FOUND_APK=$(find . -name "*release*.apk" 2>/dev/null | head -n 1)
@@ -158,14 +167,24 @@ jobs:
             find . -name "*.apk"
             exit 1
           fi
-          cd release-assets
-          sha256sum "${APK_NAME}" > "${APK_NAME}.sha256"
-          echo "apk_name=${APK_NAME}" >> $GITHUB_OUTPUT
 
-      - name: Upload APK as Workflow Artifact
+          FOUND_AAB=$(find app/build/outputs/bundle/release -name "*.aab" 2>/dev/null | head -n 1)
+          if [ -z "$FOUND_AAB" ]; then
+            echo "Error: Release AAB not found!"
+            find . -name "*.aab"
+            exit 1
+          fi
+          cp "$FOUND_AAB" "release-assets/${AAB_NAME}"
+
+          cd release-assets
+          sha256sum "${APK_NAME}" "${AAB_NAME}" > checksums.sha256
+          echo "apk_name=${APK_NAME}" >> $GITHUB_OUTPUT
+          echo "aab_name=${AAB_NAME}" >> $GITHUB_OUTPUT
+
+      - name: Upload Release Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ steps.prepare_asset.outputs.apk_name }}
+          name: AGEN-Browser-${{ steps.version_step.outputs.tag }}
           path: release-assets/*
           retention-days: 90
 
@@ -183,7 +202,7 @@ jobs:
           
           # Create release and upload all assets with GitHub CLI
           gh release create "${TAG}" release-assets/* \
-            --title "Feather Browser ${TAG}" \
+            --title "AGEN Browser ${TAG}" \
             --generate-notes \
             --latest \
             --target "${{ github.sha }}"
