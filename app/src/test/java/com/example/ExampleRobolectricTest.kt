@@ -2,6 +2,9 @@ package com.example
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import com.example.browser.AppThemeMode
+import com.example.browser.SearchEngine
+import com.example.data.BrowserPreferences
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -16,7 +19,21 @@ class ExampleRobolectricTest {
   fun `read string from context`() {
     val context = ApplicationProvider.getApplicationContext<Context>()
     val appName = context.getString(R.string.app_name)
-    assertEquals("Feather", appName)
+    assertEquals("AGEN Browser", appName)
+  }
+
+  @Test
+  fun `first launch uses dark theme and Brave Search`() {
+    val context = ApplicationProvider.getApplicationContext<Context>()
+    context.getSharedPreferences("feather_browser_preferences", Context.MODE_PRIVATE)
+      .edit()
+      .clear()
+      .commit()
+
+    val preferences = BrowserPreferences(context)
+
+    assertEquals(AppThemeMode.DARK, preferences.getThemeMode())
+    assertEquals(SearchEngine.BRAVE, preferences.getSearchEngine())
   }
 
   @Test

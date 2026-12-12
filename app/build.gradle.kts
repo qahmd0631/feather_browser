@@ -83,7 +83,7 @@ android {
   val envVersionName = System.getenv("APP_VERSION_NAME") ?: "1.0.110"
 
   defaultConfig {
-    applicationId = "apps.feather.browser"
+    applicationId = "com.agen.browser"
     minSdk = 24
     targetSdk = 36
     versionCode = envVersionCode

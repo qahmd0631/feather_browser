@@ -808,13 +808,20 @@ fun SettingsScreen(
                     icon = Icons.Default.Info
                 ) {
                     Text(
-                        text = "Feather Browser",
+                        text = "AGEN Browser",
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
                         text = "Version ${com.example.BuildConfig.VERSION_NAME} • Jetpack Compose M3 • Multi-Profile Identities & Adblock",
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Text(
+                        text = "AGEN Browser is based on the open-source Feather Browser project under the MIT License.",
                         fontSize = 12.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

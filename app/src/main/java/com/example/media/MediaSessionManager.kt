@@ -85,7 +85,7 @@ object MediaSessionManager {
         durationMs: Long = 0L
     ) {
         val cleanTitle = title.trim().ifBlank { "Playing Audio" }
-        val cleanArtist = artist.trim().ifBlank { "Feather Browser" }
+        val cleanArtist = artist.trim().ifBlank { "AGEN Browser" }
         val current = _currentMetadata.value
         val isSameTrack = current?.tabId == tabId &&
             current.title == cleanTitle &&
@@ -161,7 +161,7 @@ object MediaSessionManager {
                 _currentMetadata.value = BrowserMediaMetadata(
                     title = "YouTube Video",
                     artist = "YouTube",
-                    album = "Feather Browser",
+                    album = "AGEN Browser",
                     artworkUrl = "",
                     tabId = tabId
                 )
@@ -310,7 +310,7 @@ object MediaSessionManager {
             _currentMetadata.value = BrowserMediaMetadata(
                 title = "YouTube Video",
                 artist = "YouTube",
-                album = "Feather Browser",
+                album = "AGEN Browser",
                 artworkUrl = "",
                 tabId = tabId,
                 durationMs = effectiveDuration

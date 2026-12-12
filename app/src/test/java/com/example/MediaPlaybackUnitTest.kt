@@ -68,7 +68,7 @@ class MediaPlaybackUnitTest {
         val metadata = MediaSessionManager.currentMetadata.value
         assertNotNull(metadata)
         assertEquals("Playing Audio", metadata?.title)
-        assertEquals("Feather Browser", metadata?.artist)
+        assertEquals("AGEN Browser", metadata?.artist)
     }
 
     @Test

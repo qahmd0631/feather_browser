@@ -2,10 +2,10 @@ package com.example.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Primary Brand Colors (Vibrant Cobalt Indigo)
+// Primary Brand Colors (Modern Cyan)
 val PrimaryIndigo = Color(0xFF3B82F6)
-val PrimaryIndigoLight = Color(0xFF60A5FA)
-val PrimaryIndigoDark = Color(0xFF1D4ED8)
+val PrimaryIndigoLight = Color(0xFF00D2FF)
+val PrimaryIndigoDark = Color(0xFF007A99)
 
 // Secondary Accent (Teal / Cyan)
 val SecondaryTeal = Color(0xFF0EA5E9)
@@ -22,10 +22,10 @@ val LightOnSurfaceVariant = Color(0xFF475569)
 val LightOutline = Color(0xFF94A3B8)
 val LightOutlineVariant = Color(0xFFCBD5E1)
 
-// Dark Theme Palette (Deep Slate Charcoal)
-val DarkBackground = Color(0xFF0F172A)
-val DarkSurface = Color(0xFF1E293B)
-val DarkSurfaceVariant = Color(0xFF334155)
+// Dark Theme Palette (Deep Obsidian and Slate)
+val DarkBackground = Color(0xFF0B0E14)
+val DarkSurface = Color(0xFF141923)
+val DarkSurfaceVariant = Color(0xFF202735)
 val DarkOnBackground = Color(0xFFF8FAFC)
 val DarkOnSurface = Color(0xFFF8FAFC)
 val DarkOnSurfaceVariant = Color(0xFF94A3B8)

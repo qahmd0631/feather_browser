@@ -33,13 +33,13 @@ private val LightColorScheme = lightColorScheme(
 
 private val DarkColorScheme = darkColorScheme(
     primary = PrimaryIndigoLight,
-    onPrimary = Color(0xFF0F172A),
-    primaryContainer = Color(0xFF1E3A8A),
-    onPrimaryContainer = Color(0xFFDBEAFE),
-    secondary = SecondaryTealLight,
-    onSecondary = Color(0xFF082F49),
-    secondaryContainer = Color(0xFF075985),
-    onSecondaryContainer = Color(0xFFE0F2FE),
+    onPrimary = Color(0xFF001014),
+    primaryContainer = Color(0xFF073D49),
+    onPrimaryContainer = Color(0xFFB9F3FF),
+    secondary = PrimaryIndigo,
+    onSecondary = Color(0xFFFFFFFF),
+    secondaryContainer = Color(0xFF1E3A5F),
+    onSecondaryContainer = Color(0xFFDCEAFF),
     background = DarkBackground,
     onBackground = DarkOnBackground,
     surface = DarkSurface,
@@ -69,7 +69,7 @@ private val AmoledColorScheme = darkColorScheme(
 
 @Composable
 fun MyApplicationTheme(
-    themeMode: AppThemeMode = AppThemeMode.SYSTEM,
+    themeMode: AppThemeMode = AppThemeMode.DARK,
     useMaterialYou: Boolean = true,
     isPrivateMode: Boolean = false,
     content: @Composable () -> Unit,
@@ -97,7 +97,28 @@ fun MyApplicationTheme(
             )
         }
         supportsDynamic -> {
-            if (isDark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+            if (isDark) {
+                dynamicDarkColorScheme(context).copy(
+                    primary = PrimaryIndigoLight,
+                    onPrimary = Color(0xFF001014),
+                    primaryContainer = Color(0xFF073D49),
+                    onPrimaryContainer = Color(0xFFB9F3FF),
+                    secondary = PrimaryIndigo,
+                    onSecondary = Color(0xFFFFFFFF),
+                    secondaryContainer = Color(0xFF1E3A5F),
+                    onSecondaryContainer = Color(0xFFDCEAFF),
+                    background = DarkBackground,
+                    onBackground = DarkOnBackground,
+                    surface = DarkSurface,
+                    onSurface = DarkOnSurface,
+                    surfaceVariant = DarkSurfaceVariant,
+                    onSurfaceVariant = DarkOnSurfaceVariant,
+                    outline = DarkOutline,
+                    outlineVariant = DarkOutlineVariant
+                )
+            } else {
+                dynamicLightColorScheme(context)
+            }
         }
         isAmoled -> AmoledColorScheme
         isDark -> DarkColorScheme

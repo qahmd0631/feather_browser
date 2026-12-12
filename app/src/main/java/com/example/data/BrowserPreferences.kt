@@ -108,11 +108,11 @@ class BrowserPreferences(context: Context) {
     }
 
     fun getSearchEngine(): SearchEngine {
-        val name = prefs.getString(KEY_SEARCH_ENGINE, SearchEngine.GOOGLE.name)
+        val name = prefs.getString(KEY_SEARCH_ENGINE, SearchEngine.BRAVE.name)
         return try {
-            SearchEngine.valueOf(name ?: SearchEngine.GOOGLE.name)
+            SearchEngine.valueOf(name ?: SearchEngine.BRAVE.name)
         } catch (e: Exception) {
-            SearchEngine.GOOGLE
+            SearchEngine.BRAVE
         }
     }
 
@@ -121,11 +121,11 @@ class BrowserPreferences(context: Context) {
     }
 
     fun getThemeMode(): AppThemeMode {
-        val name = prefs.getString(KEY_THEME_MODE, AppThemeMode.SYSTEM.name)
+        val name = prefs.getString(KEY_THEME_MODE, AppThemeMode.DARK.name)
         return try {
-            AppThemeMode.valueOf(name ?: AppThemeMode.SYSTEM.name)
+            AppThemeMode.valueOf(name ?: AppThemeMode.DARK.name)
         } catch (e: Exception) {
-            AppThemeMode.SYSTEM
+            AppThemeMode.DARK
         }
     }
 

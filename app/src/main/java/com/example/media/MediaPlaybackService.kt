@@ -205,8 +205,8 @@ class MediaPlaybackService : Service() {
         logNotificationState(this, "onCreate")
 
         val title = metadata?.title?.ifBlank { "Media Playback" } ?: "Media Playback"
-        val artist = metadata?.artist?.ifBlank { "Feather Browser" } ?: "Feather Browser"
-        val album = metadata?.album?.ifBlank { "Feather Browser" } ?: "Feather Browser"
+        val artist = metadata?.artist?.ifBlank { "AGEN Browser" } ?: "AGEN Browser"
+        val album = metadata?.album?.ifBlank { "AGEN Browser" } ?: "AGEN Browser"
 
         // Immediate foreground promotion to comply with Android 8+ 5-second deadline
         val initialNotification = buildNotification(
@@ -358,8 +358,8 @@ class MediaPlaybackService : Service() {
         if (!isPlaying) stopProgressTicker()
 
         val title = metadata?.title?.ifBlank { "Media Playing" } ?: "Media Playing"
-        val artist = metadata?.artist?.ifBlank { "Feather Browser" } ?: "YouTube"
-        val album = metadata?.album?.ifBlank { "Feather Browser" } ?: "Feather Browser"
+        val artist = metadata?.artist?.ifBlank { "AGEN Browser" } ?: "YouTube"
+        val album = metadata?.album?.ifBlank { "AGEN Browser" } ?: "AGEN Browser"
         val artworkUrl = metadata?.artworkUrl?.trim() ?: ""
         val durationMs = metadata?.durationMs ?: 0L
         val positionMs = MediaSessionManager.currentPositionMs.value.let {

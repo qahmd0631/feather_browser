@@ -125,7 +125,7 @@ fun NewTabPage(
         Spacer(modifier = Modifier.height(8.dp))
 
         Text(
-            text = if (isPrivateMode) "Feather Private" else "Feather Browser",
+            text = if (isPrivateMode) "AGEN Private" else "AGEN Browser",
             fontSize = 24.sp,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onBackground
