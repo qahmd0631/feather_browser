@@ -47,7 +47,7 @@ internal fun parseBitcoinPriceResponse(
     responseBody: String,
     updatedAt: Long = System.currentTimeMillis()
 ): BitcoinPrice {
-    try {
+    return try {
         val bitcoin = JSONObject(responseBody).optJSONObject("bitcoin")
             ?: throw IOException("Bitcoin price is missing from the response")
         val usd = bitcoin.optDouble("usd", Double.NaN)
