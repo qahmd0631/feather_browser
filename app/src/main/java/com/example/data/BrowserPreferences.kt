@@ -22,8 +22,8 @@ class BrowserPreferences(context: Context) {
         private const val KEY_HTTPS_MODE = "pref_https_mode"
         private const val KEY_BACKGROUND_PLAY = "pref_background_play"
         private const val KEY_DOWNLOAD_PROVIDER = "pref_download_provider"
-        private const val KEY_WEATHER_ON_NEW_TAB = "pref_weather_on_new_tab"
-        private const val KEY_WEATHER_FAHRENHEIT = "pref_weather_fahrenheit"
+        private const val KEY_BITCOIN_CARD_ENABLED = "pref_bitcoin_price_card_enabled"
+        private const val KEY_LEGACY_WEATHER_ON_NEW_TAB = "pref_weather_on_new_tab"
         private const val KEY_TOOLBAR_POSITION = "pref_toolbar_position"
         private const val KEY_TOTAL_BLOCKED_COUNT = "pref_total_blocked_count"
         private const val KEY_TOTAL_TRACKERS_BLOCKED = "pref_total_trackers_blocked"
@@ -93,20 +93,18 @@ class BrowserPreferences(context: Context) {
         prefs.edit().putStringSet(KEY_INITIALIZED_SHORTCUT_PROFILES, seeded).apply()
     }
 
-    fun isWeatherOnNewTab(): Boolean {
-        return prefs.getBoolean(KEY_WEATHER_ON_NEW_TAB, true)
+    fun isBitcoinPriceCardEnabled(): Boolean {
+        return prefs.getBoolean(
+            KEY_BITCOIN_CARD_ENABLED,
+            prefs.getBoolean(KEY_LEGACY_WEATHER_ON_NEW_TAB, true)
+        )
     }
 
-    fun setWeatherOnNewTab(enabled: Boolean) {
-        prefs.edit().putBoolean(KEY_WEATHER_ON_NEW_TAB, enabled).apply()
-    }
-
-    fun isWeatherFahrenheit(): Boolean {
-        return prefs.getBoolean(KEY_WEATHER_FAHRENHEIT, false)
-    }
-
-    fun setWeatherFahrenheit(fahrenheit: Boolean) {
-        prefs.edit().putBoolean(KEY_WEATHER_FAHRENHEIT, fahrenheit).apply()
+    fun setBitcoinPriceCardEnabled(enabled: Boolean) {
+        prefs.edit()
+            .putBoolean(KEY_BITCOIN_CARD_ENABLED, enabled)
+            .remove(KEY_LEGACY_WEATHER_ON_NEW_TAB)
+            .apply()
     }
 
     fun getSearchEngine(): SearchEngine {

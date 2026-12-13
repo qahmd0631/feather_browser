@@ -23,8 +23,8 @@ import com.example.privacy.PrivacyManager
 import com.example.privacy.ProfileProxyManager
 import com.example.privacy.UrlSanitizer
 import com.example.privacy.WebViewProfileManager
-import com.example.weather.WeatherRepository
-import com.example.weather.WeatherUiState
+import com.example.bitcoin.BitcoinPriceRepository
+import com.example.bitcoin.BitcoinPriceUiState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
@@ -250,8 +250,7 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
     val httpsMode = MutableStateFlow(preferences.getHttpsMode())
     val enableBackgroundPlay = MutableStateFlow(preferences.isEnableBackgroundPlay())
     val downloadProvider = MutableStateFlow(preferences.getDownloadProvider())
-    val isWeatherOnNewTab = MutableStateFlow(preferences.isWeatherOnNewTab())
-    val isWeatherFahrenheit = MutableStateFlow(preferences.isWeatherFahrenheit())
+    val isBitcoinPriceCardEnabled = MutableStateFlow(preferences.isBitcoinPriceCardEnabled())
     val toolbarPosition = MutableStateFlow(preferences.getToolbarPosition())
     val stripTrackingParams = MutableStateFlow(preferences.isStripTrackingParamsEnabled())
     val sendPrivacySignals = MutableStateFlow(preferences.isSendPrivacySignalsEnabled())
@@ -328,23 +327,17 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
-    // Weather Repository & UI State Flow
-    val weatherRepository = WeatherRepository(application)
-    val weatherUiState: StateFlow<WeatherUiState> = weatherRepository.weatherState
+    private val bitcoinPriceRepository = BitcoinPriceRepository(application)
+    val bitcoinPriceState: StateFlow<BitcoinPriceUiState> = bitcoinPriceRepository.priceState
 
-    fun setWeatherOnNewTab(enabled: Boolean) {
-        isWeatherOnNewTab.value = enabled
-        preferences.setWeatherOnNewTab(enabled)
+    fun setBitcoinPriceCardEnabled(enabled: Boolean) {
+        isBitcoinPriceCardEnabled.value = enabled
+        preferences.setBitcoinPriceCardEnabled(enabled)
     }
 
-    fun setWeatherFahrenheit(fahrenheit: Boolean) {
-        isWeatherFahrenheit.value = fahrenheit
-        preferences.setWeatherFahrenheit(fahrenheit)
-    }
-
-    fun refreshWeather(forceNetwork: Boolean = false) {
+    fun refreshBitcoinPrice() {
         viewModelScope.launch {
-            weatherRepository.refreshWeather(forceNetwork)
+            bitcoinPriceRepository.refresh()
         }
     }
 
@@ -539,9 +532,6 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
             repository.initializeDefaultProfilesIfNeeded()
             repository.initializeDefaultShortcutsIfNeeded("default_personal")
             loadTabsForProfile(_currentProfileId.value)
-            if (isWeatherOnNewTab.value) {
-                weatherRepository.refreshWeather(forceNetwork = false)
-            }
         }
 
         // The settings screen edits the active profile, so keep its privacy toggles in

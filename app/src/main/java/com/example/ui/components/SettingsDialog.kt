@@ -2,6 +2,7 @@ package com.example.ui.components
 
 import android.os.Build
 import android.webkit.WebView
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.*
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -29,6 +30,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -47,10 +49,8 @@ fun SettingsScreen(
     onNewTabStyleChange: (NewTabStyle) -> Unit,
     toolbarPosition: ToolbarPosition = ToolbarPosition.BOTTOM,
     onToolbarPositionChange: (ToolbarPosition) -> Unit = {},
-    isWeatherEnabled: Boolean = true,
-    onToggleWeather: (Boolean) -> Unit = {},
-    isWeatherFahrenheit: Boolean = false,
-    onToggleWeatherFahrenheit: (Boolean) -> Unit = {},
+    isBitcoinPriceCardEnabled: Boolean = true,
+    onToggleBitcoinPriceCard: (Boolean) -> Unit = {},
     isAdBlockEnabled: Boolean,
     onToggleAdBlock: (Boolean) -> Unit,
     blockThirdPartyCookies: Boolean,
@@ -77,6 +77,7 @@ fun SettingsScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    var showingPrivacyPolicy by remember { mutableStateOf(false) }
 
     val webViewInfo = remember {
         try {
@@ -93,6 +94,18 @@ fun SettingsScreen(
 
     val supportsMaterialYou = remember {
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    }
+
+    BackHandler(enabled = showingPrivacyPolicy) {
+        showingPrivacyPolicy = false
+    }
+
+    if (showingPrivacyPolicy) {
+        PrivacyPolicyScreen(
+            onBack = { showingPrivacyPolicy = false },
+            modifier = modifier
+        )
+        return
     }
 
     Scaffold(
@@ -392,59 +405,28 @@ fun SettingsScreen(
                         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)
                     )
 
-                    // Weather on New Tab toggle
+                    // Bitcoin price card on New Tab toggle
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Local Weather Widget",
+                                text = "Bitcoin Price Card",
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Medium,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                text = "Shows real-time weather on Home screen (Productivity & Zen Minimal mode, zero location permissions needed)",
+                                text = "Shows the live BTC/USD price and 24-hour change on the Home screen.",
                                 fontSize = 11.5.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                         Switch(
-                            checked = isWeatherEnabled,
-                            onCheckedChange = onToggleWeather
+                            checked = isBitcoinPriceCardEnabled,
+                            onCheckedChange = onToggleBitcoinPriceCard
                         )
-                    }
-
-                    if (isWeatherEnabled) {
-                        HorizontalDivider(
-                            modifier = Modifier.padding(vertical = 12.dp),
-                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)
-                        )
-
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = "Temperature Unit",
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                                Text(
-                                    text = if (isWeatherFahrenheit) "Displaying in Fahrenheit (°F)" else "Displaying in Celsius (°C)",
-                                    fontSize = 11.5.sp,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                            FilterChip(
-                                selected = isWeatherFahrenheit,
-                                onClick = { onToggleWeatherFahrenheit(!isWeatherFahrenheit) },
-                                label = { Text(if (isWeatherFahrenheit) "°F" else "°C", fontSize = 13.sp, fontWeight = FontWeight.Bold) }
-                            )
-                        }
                     }
                 }
             }
@@ -828,6 +810,48 @@ fun SettingsScreen(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text("Clear Browsing Data & Cache", fontWeight = FontWeight.Medium)
+                    }
+
+                    HorizontalDivider(
+                        modifier = Modifier.padding(vertical = 12.dp),
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)
+                    )
+
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable(role = Role.Button) { showingPrivacyPolicy = true }
+                            .padding(horizontal = 10.dp, vertical = 12.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Description,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(22.dp)
+                        )
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Privacy Policy",
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = "Learn what stays on your device, how anonymous stats work, and which privacy controls you can use.",
+                                fontSize = 11.5.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(18.dp)
+                        )
                     }
                 }
             }

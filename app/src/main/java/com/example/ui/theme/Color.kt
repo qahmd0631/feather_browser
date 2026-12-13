@@ -47,7 +47,4 @@ val PrivateModePurple = Color(0xFF9333EA)
 val PrivateModePurpleLight = Color(0xFFA855F7)
 val PrivateModePurpleContainer = Color(0xFF3B0764)
 
-val WeatherSunnyGold = Color(0xFFF59E0B)
-val WeatherCloudBlue = Color(0xFF38BDF8)
-val WeatherRainIndigo = Color(0xFF6366F1)
 val ShieldSuccessGreen = Color(0xFF10B981)

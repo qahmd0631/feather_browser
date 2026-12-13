@@ -25,6 +25,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import com.example.browser.rememberFavicon
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalFocusManager
@@ -36,13 +39,19 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
+import com.example.bitcoin.BitcoinPriceUiState
 import com.example.browser.QuickShortcutItem
 import com.example.browser.SearchEngine
 import com.example.data.model.Bookmark
 import com.example.data.model.BrowserProfile
 import com.example.privacy.ContentBlocker
-import com.example.weather.WeatherUiState
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import kotlinx.coroutines.delay
 import kotlin.math.abs
+
+private const val BITCOIN_PRICE_REFRESH_INTERVAL_MS = 10 * 60 * 1000L
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -53,10 +62,10 @@ fun NewTabPage(
     bookmarks: List<Bookmark>,
     shortcuts: List<QuickShortcutItem> = emptyList(),
     newTabStyle: com.example.browser.NewTabStyle = com.example.browser.NewTabStyle.PRODUCTIVITY,
-    weatherState: WeatherUiState = WeatherUiState.Loading,
-    isWeatherEnabled: Boolean = true,
-    isWeatherFahrenheit: Boolean = false,
-    onRefreshWeather: () -> Unit = {},
+    bitcoinPriceState: BitcoinPriceUiState = BitcoinPriceUiState.Loading,
+    isBitcoinPriceCardEnabled: Boolean = true,
+    isHomeScreenActive: Boolean = true,
+    onRefreshBitcoinPrice: () -> Unit = {},
     homeCommandBar: @Composable () -> Unit,
     onNavigate: (String) -> Unit,
     onAddShortcut: (String, String) -> Unit = { _, _ -> },
@@ -71,6 +80,42 @@ fun NewTabPage(
 ) {
     val scrollState = rememberScrollState()
     val focusManager = LocalFocusManager.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var isActivityResumed by remember(lifecycleOwner) {
+        mutableStateOf(lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
+    }
+    var homeViewportBounds by remember { mutableStateOf<Rect?>(null) }
+    var bitcoinCardBounds by remember { mutableStateOf<Rect?>(null) }
+    val isBitcoinCardVisible = homeViewportBounds?.let { viewport ->
+        bitcoinCardBounds?.overlaps(viewport) == true
+    } == true
+    val refreshBitcoinPrice by rememberUpdatedState(onRefreshBitcoinPrice)
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, _ ->
+            isActivityResumed = lifecycleOwner.lifecycle.currentState
+                .isAtLeast(Lifecycle.State.RESUMED)
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    LaunchedEffect(
+        isBitcoinPriceCardEnabled,
+        isHomeScreenActive,
+        isActivityResumed,
+        isBitcoinCardVisible
+    ) {
+        if (!isBitcoinPriceCardEnabled || !isHomeScreenActive || !isActivityResumed || !isBitcoinCardVisible) {
+            return@LaunchedEffect
+        }
+
+        refreshBitcoinPrice()
+        while (true) {
+            delay(BITCOIN_PRICE_REFRESH_INTERVAL_MS)
+            refreshBitcoinPrice()
+        }
+    }
 
     var showAddDialog by remember { mutableStateOf(false) }
     var shortcutToEdit by remember { mutableStateOf<QuickShortcutItem?>(null) }
@@ -87,6 +132,7 @@ fun NewTabPage(
     Column(
         modifier = modifier
             .fillMaxSize()
+            .onGloballyPositioned { homeViewportBounds = it.boundsInWindow() }
             .background(MaterialTheme.colorScheme.background)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
@@ -224,15 +270,19 @@ fun NewTabPage(
 
         homeCommandBar()
 
-        // Live Local Weather Widget (Zero permissions required, IP-based)
-        if (isWeatherEnabled) {
+        if (isBitcoinPriceCardEnabled) {
             Spacer(modifier = Modifier.height(if (newTabStyle == com.example.browser.NewTabStyle.MINIMALIST) 8.dp else 14.dp))
-            WeatherCard(
-                state = weatherState,
-                isFahrenheit = isWeatherFahrenheit,
-                onRefresh = onRefreshWeather,
-                modifier = Modifier.fillMaxWidth()
-            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .onGloballyPositioned { bitcoinCardBounds = it.boundsInWindow() }
+            ) {
+                BitcoinPriceCard(
+                    state = bitcoinPriceState,
+                    onRefresh = onRefreshBitcoinPrice,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
         }
 
         Spacer(modifier = Modifier.height(if (newTabStyle == com.example.browser.NewTabStyle.MINIMALIST) 24.dp else 22.dp))
@@ -268,6 +318,7 @@ fun NewTabPage(
                     color = MaterialTheme.colorScheme.primary
                 )
             }
+
         }
 
         Spacer(modifier = Modifier.height(8.dp))

@@ -67,9 +67,8 @@ fun BrowserScreen(
     val enableBackgroundPlay by viewModel.enableBackgroundPlay.collectAsStateWithLifecycle()
     val profileIdentityVersion by viewModel.profileIdentityVersion.collectAsStateWithLifecycle()
     val downloadProvider by viewModel.downloadProvider.collectAsStateWithLifecycle()
-    val isWeatherEnabled by viewModel.isWeatherOnNewTab.collectAsStateWithLifecycle()
-    val isWeatherFahrenheit by viewModel.isWeatherFahrenheit.collectAsStateWithLifecycle()
-    val weatherUiState by viewModel.weatherUiState.collectAsStateWithLifecycle()
+    val isBitcoinPriceCardEnabled by viewModel.isBitcoinPriceCardEnabled.collectAsStateWithLifecycle()
+    val bitcoinPriceState by viewModel.bitcoinPriceState.collectAsStateWithLifecycle()
     val adBlockExceptions by viewModel.adBlockExceptions.collectAsStateWithLifecycle()
     val quickShortcuts by viewModel.quickShortcuts.collectAsStateWithLifecycle()
     val stripTrackingParams by viewModel.stripTrackingParams.collectAsStateWithLifecycle()
@@ -381,10 +380,13 @@ fun BrowserScreen(
                             bookmarks = bookmarks,
                             shortcuts = quickShortcuts,
                             newTabStyle = newTabStyle,
-                            weatherState = weatherUiState,
-                            isWeatherEnabled = isWeatherEnabled,
-                            isWeatherFahrenheit = isWeatherFahrenheit,
-                            onRefreshWeather = { viewModel.refreshWeather(forceNetwork = true) },
+                            bitcoinPriceState = bitcoinPriceState,
+                            isBitcoinPriceCardEnabled = isBitcoinPriceCardEnabled,
+                            isHomeScreenActive = activeSheet == ActiveSheet.NONE &&
+                                !showMenuSheet &&
+                                qrCodePayload == null &&
+                                !showClearDataDialog,
+                            onRefreshBitcoinPrice = { viewModel.refreshBitcoinPrice() },
                             homeCommandBar = {
                                 UnifiedBottomCommandBar(
                                     activeTab = activeTabState,
@@ -481,10 +483,8 @@ fun BrowserScreen(
                 onNewTabStyleChange = { viewModel.setNewTabStyle(it) },
                 toolbarPosition = toolbarPosition,
                 onToolbarPositionChange = { viewModel.setToolbarPosition(it) },
-                isWeatherEnabled = isWeatherEnabled,
-                onToggleWeather = { viewModel.setWeatherOnNewTab(it) },
-                isWeatherFahrenheit = isWeatherFahrenheit,
-                onToggleWeatherFahrenheit = { viewModel.setWeatherFahrenheit(it) },
+                isBitcoinPriceCardEnabled = isBitcoinPriceCardEnabled,
+                onToggleBitcoinPriceCard = { viewModel.setBitcoinPriceCardEnabled(it) },
                 isAdBlockEnabled = isAdBlockEnabled,
                 onToggleAdBlock = { viewModel.setAdBlockEnabled(it) },
                 blockThirdPartyCookies = blockThirdPartyCookies,
