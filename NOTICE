@@ -1,0 +1,16 @@
+AGEN Browser (com.agen.browser)
+
+This repository is a modified version of the upstream feather_browser project:
+https://github.com/aanneion/feather_browser
+
+Upstream copyright attribution:
+Copyright (c) 2026 Neion <numanneion3@gmail.com> (https://github.com/aanneion)
+
+The upstream project is licensed under the MIT License. Its complete copyright
+and permission notice and disclaimer are preserved in the repository-root
+LICENSE file. Retain that notice with copies or substantial portions of the
+upstream software.
+
+Downstream modifications and additions include AGEN Browser branding, browser
+UI and settings, the in-app Privacy Policy, and the BTC/USD home-screen price
+card. This notice supplements, and does not replace, LICENSE.
