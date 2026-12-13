@@ -66,10 +66,10 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 
 /**
- * Ergonomic Unified Bottom Command Bar for mobile browsing.
+ * Compact unified command bar for mobile browsing.
  *
  * Consolidates navigation (Back, Forward), Address/Search Pill, Tabs Switcher,
- * and Menu into a single ultra-compact, floating dock (56dp height).
+ * and Menu into a single 56dp floating dock that can be embedded on the home page.
  *
  * Features prominent ambient drop shadow and crisp outline borders for pristine
  * Light Mode separation and elevation over bright web pages.
@@ -102,7 +102,8 @@ fun UnifiedBottomCommandBar(
     onSwipeTab: ((Boolean) -> Unit)? = null,
     stripTrackingParams: Boolean = true,
     localBookmarks: List<Bookmark> = emptyList(),
-    localHistory: List<HistoryItem> = emptyList()
+    localHistory: List<HistoryItem> = emptyList(),
+    reserveBottomInset: Boolean = true
 ) {
     val context = LocalContext.current
     var isEditing by remember { mutableStateOf(false) }
@@ -215,12 +216,11 @@ fun UnifiedBottomCommandBar(
     val navBarBottomDp = with(density) { WindowInsets.navigationBars.getBottom(density).toDp() }
     val statusBarTopDp = with(density) { WindowInsets.statusBars.getTop(density).toDp() }
 
-    // Use IME height ONLY when actively editing the address/search bar so the bar and suggestions float above the keyboard.
-    // When typing into a web page (e.g. Google search box, forms, chat), the bottom bar stays in place at the bottom.
-    val effectiveBottomInset = if (isEditing) {
-        maxOf(imeBottomDp, navBarBottomDp)
+    // Reserve system insets for the traditional bottom-dock placement, not the home-page placement.
+    val effectiveBottomInset = if (reserveBottomInset) {
+        if (isEditing) maxOf(imeBottomDp, navBarBottomDp) else navBarBottomDp
     } else {
-        navBarBottomDp
+        0.dp
     }
 
     // Calculate maximum available height for suggestions so it never collides with status bar or dock

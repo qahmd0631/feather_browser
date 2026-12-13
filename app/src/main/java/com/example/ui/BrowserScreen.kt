@@ -182,7 +182,7 @@ fun BrowserScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(MaterialTheme.colorScheme.surface)
+                        .background(MaterialTheme.colorScheme.background)
                 ) {
                     // Persistent Status Bar protection area: Keeps phone status bar visible at all times
                     Spacer(
@@ -191,9 +191,9 @@ fun BrowserScreen(
                             .windowInsetsTopHeight(WindowInsets.statusBars)
                     )
 
-                    if (toolbarPosition == ToolbarPosition.TOP) {
+                    if (!isHome || isFindInPageActive) {
                         AnimatedVisibility(
-                            visible = isBarsVisible || isHome || isFindInPageActive || isAddressBarEditing,
+                            visible = isBarsVisible || isFindInPageActive || isAddressBarEditing,
                             enter = slideInVertically(
                                 initialOffsetY = { -it },
                                 animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing)
@@ -251,98 +251,6 @@ fun BrowserScreen(
                                 }
                             }
                         }
-                    } else {
-                        // Bottom toolbar mode: topBar hosts status bar, plus FindInPage if active
-                        AnimatedVisibility(
-                            visible = isFindInPageActive,
-                            enter = slideInVertically(
-                                initialOffsetY = { -it },
-                                animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing)
-                            ),
-                            exit = slideOutVertically(
-                                targetOffsetY = { -it },
-                                animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing)
-                            )
-                        ) {
-                            Surface(
-                                color = MaterialTheme.colorScheme.surface,
-                                tonalElevation = 2.dp,
-                                shadowElevation = 3.dp,
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                FindInPageBar(
-                                    query = findQuery,
-                                    matchCurrent = activeTabState?.searchMatchCurrent ?: 0,
-                                    matchTotal = activeTabState?.searchMatchCount ?: 0,
-                                    onQueryChange = { viewModel.setFindQuery(it) },
-                                    onFindNext = { forward -> viewModel.findNext(forward) },
-                                    onClose = { viewModel.closeFindInPage() }
-                                )
-                            }
-                        }
-                    }
-                }
-            },
-            bottomBar = {
-                AnimatedVisibility(
-                    visible = !isFindInPageActive && (isBarsVisible || isHome || isAddressBarEditing),
-                    enter = slideInVertically(
-                        initialOffsetY = { it },
-                        animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing)
-                    ),
-                    exit = slideOutVertically(
-                        targetOffsetY = { it },
-                        animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing)
-                    )
-                ) {
-                    if (toolbarPosition == ToolbarPosition.BOTTOM) {
-                        UnifiedBottomCommandBar(
-                            activeTab = activeTabState,
-                            currentProfile = currentProfile,
-                            isPrivateMode = isPrivateMode,
-                            tabCount = currentTabs.size,
-                            canGoBack = activeTabState?.canGoBack == true,
-                            canGoForward = activeTabState?.canGoForward == true,
-                            isBookmarked = isBookmarked,
-                            searchEngine = searchEngine,
-                            isEditingExternally = isAddressBarEditing,
-                            onGoBack = { viewModel.goBack() },
-                            onGoForward = { viewModel.goForward() },
-                            onGoHome = { dismissAddressBar(); viewModel.goHome() },
-                            onOpenTabs = { dismissAddressBar(); viewModel.openSheet(ActiveSheet.TABS) },
-                            onOpenMenu = { dismissAddressBar(); showMenuSheet = true },
-                            onOpenPrivacyShield = { dismissAddressBar(); viewModel.openSheet(ActiveSheet.PRIVACY_SHIELD) },
-                            onOpenProfiles = { dismissAddressBar(); viewModel.openSheet(ActiveSheet.PROFILES) },
-                            onNavigate = {
-                                focusManager.clearFocus(force = true)
-                                viewModel.navigateTo(it)
-                            },
-                            onReload = { viewModel.reload() },
-                            onStop = { viewModel.stopLoading() },
-                            onToggleBookmark = { viewModel.toggleBookmarkCurrentUrl() },
-                            onEditingChanged = { isAddressBarEditing = it },
-                            onOpenReaderMode = { viewModel.openReaderMode() },
-                            onSwipeTab = { next -> viewModel.switchAdjacentTab(next) },
-                            stripTrackingParams = stripTrackingParams,
-                            localBookmarks = bookmarks,
-                            localHistory = history
-                        )
-                    } else {
-                        BrowserBottomBar(
-                            canGoBack = activeTabState?.canGoBack == true,
-                            canGoForward = activeTabState?.canGoForward == true,
-                            tabCount = currentTabs.size,
-                            isPrivateMode = isPrivateMode,
-                            currentProfile = currentProfile,
-                            onGoBack = { viewModel.goBack() },
-                            onGoForward = { viewModel.goForward() },
-                            onGoHome = { dismissAddressBar(); viewModel.goHome() },
-                            onOpenTabs = { dismissAddressBar(); viewModel.openSheet(ActiveSheet.TABS) },
-                            onOpenProfiles = { dismissAddressBar(); viewModel.openSheet(ActiveSheet.PROFILES) },
-                            onNextProfile = { viewModel.switchToNextProfile() },
-                            onPrevProfile = { viewModel.switchToPrevProfile() },
-                            onOpenMenu = { dismissAddressBar(); showMenuSheet = true }
-                        )
                     }
                 }
             },
@@ -397,18 +305,15 @@ fun BrowserScreen(
             val density = androidx.compose.ui.platform.LocalDensity.current
             val statusBarTopDp = with(density) { WindowInsets.statusBars.getTop(density).toDp() }
             val navBarBottomDp = with(density) { WindowInsets.navigationBars.getBottom(density).toDp() }
-            val areBarsVisible = isBarsVisible || isHome || isFindInPageActive || isAddressBarEditing
+            val areBarsVisible = isBarsVisible || isFindInPageActive || isAddressBarEditing
 
             val effectiveTopPadding = when {
+                isHome -> statusBarTopDp
                 isFindInPageActive -> statusBarTopDp + 56.dp
-                toolbarPosition == ToolbarPosition.TOP -> if (areBarsVisible) statusBarTopDp + 56.dp else statusBarTopDp
+                areBarsVisible -> statusBarTopDp + 56.dp
                 else -> statusBarTopDp
             }
-            val effectiveBottomPadding = when {
-                toolbarPosition == ToolbarPosition.BOTTOM -> if (areBarsVisible && !isFindInPageActive) navBarBottomDp + 56.dp else 0.dp
-                toolbarPosition == ToolbarPosition.TOP -> if (areBarsVisible) navBarBottomDp + 48.dp else 0.dp
-                else -> 0.dp
-            }
+            val effectiveBottomPadding = navBarBottomDp
 
             Box(
                 modifier = Modifier
@@ -479,6 +384,40 @@ fun BrowserScreen(
                             isWeatherEnabled = isWeatherEnabled,
                             isWeatherFahrenheit = isWeatherFahrenheit,
                             onRefreshWeather = { viewModel.refreshWeather(forceNetwork = true) },
+                            homeCommandBar = {
+                                UnifiedBottomCommandBar(
+                                    activeTab = activeTabState,
+                                    currentProfile = currentProfile,
+                                    isPrivateMode = isPrivateMode,
+                                    tabCount = currentTabs.size,
+                                    canGoBack = activeTabState?.canGoBack == true,
+                                    canGoForward = activeTabState?.canGoForward == true,
+                                    isBookmarked = isBookmarked,
+                                    searchEngine = searchEngine,
+                                    isEditingExternally = isAddressBarEditing,
+                                    onGoBack = { viewModel.goBack() },
+                                    onGoForward = { viewModel.goForward() },
+                                    onGoHome = { dismissAddressBar(); viewModel.goHome() },
+                                    onOpenTabs = { dismissAddressBar(); viewModel.openSheet(ActiveSheet.TABS) },
+                                    onOpenMenu = { dismissAddressBar(); showMenuSheet = true },
+                                    onOpenPrivacyShield = { dismissAddressBar(); viewModel.openSheet(ActiveSheet.PRIVACY_SHIELD) },
+                                    onOpenProfiles = { dismissAddressBar(); viewModel.openSheet(ActiveSheet.PROFILES) },
+                                    onNavigate = {
+                                        focusManager.clearFocus(force = true)
+                                        viewModel.navigateTo(it)
+                                    },
+                                    onReload = { viewModel.reload() },
+                                    onStop = { viewModel.stopLoading() },
+                                    onToggleBookmark = { viewModel.toggleBookmarkCurrentUrl() },
+                                    onEditingChanged = { isAddressBarEditing = it },
+                                    onOpenReaderMode = { viewModel.openReaderMode() },
+                                    onSwipeTab = { next -> viewModel.switchAdjacentTab(next) },
+                                    stripTrackingParams = stripTrackingParams,
+                                    localBookmarks = bookmarks,
+                                    localHistory = history,
+                                    reserveBottomInset = false
+                                )
+                            },
                             onNavigate = { viewModel.navigateTo(it) },
                             onAddShortcut = { title, url -> viewModel.addQuickShortcut(title, url) },
                             onEditShortcut = { id, title, url -> viewModel.editQuickShortcut(id, title, url) },

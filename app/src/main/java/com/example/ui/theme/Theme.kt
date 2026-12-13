@@ -90,8 +90,11 @@ fun MyApplicationTheme(
         supportsDynamic && isAmoled -> {
             dynamicDarkColorScheme(context).copy(
                 background = AmoledBackground,
+                onBackground = AmoledOnBackground,
                 surface = AmoledSurface,
+                onSurface = AmoledOnSurface,
                 surfaceVariant = AmoledSurfaceVariant,
+                onSurfaceVariant = AmoledOnSurfaceVariant,
                 outline = AmoledOutline,
                 outlineVariant = AmoledOutlineVariant
             )

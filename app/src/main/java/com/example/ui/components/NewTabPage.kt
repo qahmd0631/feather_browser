@@ -57,6 +57,7 @@ fun NewTabPage(
     isWeatherEnabled: Boolean = true,
     isWeatherFahrenheit: Boolean = false,
     onRefreshWeather: () -> Unit = {},
+    homeCommandBar: @Composable () -> Unit,
     onNavigate: (String) -> Unit,
     onAddShortcut: (String, String) -> Unit = { _, _ -> },
     onEditShortcut: (String, String, String) -> Unit = { _, _, _ -> },
@@ -115,8 +116,8 @@ fun NewTabPage(
             contentAlignment = Alignment.Center
         ) {
             Icon(
-                painter = painterResource(id = R.drawable.ic_feather_logo),
-                contentDescription = "Feather Logo",
+                painter = painterResource(id = R.drawable.agen_brand_logo),
+                contentDescription = "AGEN Browser logo",
                 tint = Color.Unspecified,
                 modifier = Modifier.size(if (newTabStyle == com.example.browser.NewTabStyle.MINIMALIST) 58.dp else 52.dp)
             )
@@ -220,6 +221,8 @@ fun NewTabPage(
         }
 
         Spacer(modifier = Modifier.height(14.dp))
+
+        homeCommandBar()
 
         // Live Local Weather Widget (Zero permissions required, IP-based)
         if (isWeatherEnabled) {
