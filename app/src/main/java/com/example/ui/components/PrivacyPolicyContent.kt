@@ -128,43 +128,59 @@ fun PrivacyPolicyContent(modifier: Modifier = Modifier) {
 
                 PolicySection("1. Information Stored Locally on Your Device") {
                     PolicyParagraph(
-                        "AGEN Browser is designed to keep your core browsing data local on your device rather than uploading it to developer-owned servers. Data stored locally on your device may include:"
+                        "AGEN Browser is designed for local-first browsing. Core browser data stored on your device may include:"
                     )
-                    PolicyBullet("Browsing history, bookmarks, downloads records, and quick shortcuts.")
+                    PolicyBullet("Browsing history, open tabs and their session state, bookmarks, download records, and quick shortcuts.")
                     PolicyBullet("Browser settings, theme preferences, and isolated user profiles.")
                     PolicyBullet("Website cookies, site data, and cache managed through Android WebView / AndroidX WebKit according to your privacy settings and profile isolation.")
+                    PolicyBullet("The latest BTC/USD price and 24-hour change cached by the Bitcoin Price Card.")
+                    PolicyParagraph(
+                        "Downloaded files are handled through Android's download facilities. AGEN Browser does not sell this local browsing data, use it to build behavioral advertising profiles, upload it to developer-owned servers, or share it for behavioral ad tracking. Websites you choose to visit still receive the network requests needed to load their pages, as described below."
+                    )
                     PolicyParagraph(
                         "You can clear browsing data and cache or remove profile data at any time through the browser's settings or menu."
+                    )
+                    PolicyParagraph(
+                        "Privacy & Security settings also include controls for tracking-parameter stripping, GPC/DNT signals, third-party cookies, and cookie banners."
+                    )
+                    PolicyParagraph(
+                        "AGEN Browser does not silently alter websites or inject affiliate or referral codes into visited URLs."
                     )
                 }
 
                 PolicySection("2. Anonymous Usage Statistics (DAU / MAU)") {
                     PolicyParagraph(
-                        "To understand overall app adoption, daily/monthly active usage, and stability without tracking individual users or browsing activity, AGEN Browser may send a minimal, anonymous activity signal (such as an app_active event and app version) via a privacy-focused analytics configuration (Aptabase), subject to your settings."
+                        "When enabled, AGEN Browser uses the Aptabase project key A-EU-4628308736 to send an app_active event no more than once every 24 hours. The app sends only the event name; it does not attach browsing history, visited URLs, search queries, page contents, profile data, or direct identifiers such as a name, email address, or advertising ID."
                     )
                     PolicyBullet(
-                        "This signal does not collect your browsing history, visited URLs, search queries, page contents, contacts, or advertising IDs."
+                        "This signal is used for anonymous daily active usage measurement, not behavioral advertising or browsing-history tracking."
                     )
                     PolicyBullet(
-                        "You can disable or control anonymous usage statistics in the browser's settings."
+                        "Aptabase and network providers may process standard technical request metadata, such as an IP address or app/device metadata, to deliver the analytics service."
+                    )
+                    PolicyBullet(
+                        "You can turn anonymous usage statistics on or off in Settings under Privacy & Security."
                     )
                 }
 
-                PolicySection("3. Network Requests, Search, Weather, and Optional AI") {
+                PolicySection("3. Network Requests, Search, and Bitcoin Price Data") {
                     PolicyParagraph(
-                        "Because AGEN Browser is a web browser, network connections occur when you interact with the web or enabled features:"
+                        "Because AGEN Browser is a web browser, network connections occur when you visit websites, search, or use enabled online features."
                     )
                     PolicyParagraph(
-                        "Websites & Search Engines: When you search or open a webpage, your device connects directly to the search engine or website you choose. Their own privacy policies govern how those external sites handle your requests."
+                        "Websites & Search Engines: When you search (including using search suggestions) or open a webpage, your device sends the necessary query or page request to the selected search engine or website. Their own privacy policies govern how they handle those requests."
                     )
                     PolicyParagraph(
-                        "Weather & Optional Features: If weather information or optional features (such as an AI assistant when invoked) are used, requests are sent to fulfill the feature you interact with. Do not submit sensitive personal data in queries if you do not wish it processed by the selected service."
+                        "Bitcoin Price Card: When enabled, the Home screen card requests the current BTC/USD price and 24-hour change from CoinGecko. It refreshes when shown, every 10 minutes while visible and the app is in the foreground, or when you tap refresh. The request contains only the Bitcoin/USD market-data parameters required for the quote, plus standard connection metadata such as an IP address and the app's User-Agent; it does not include browsing history, visited URLs, search queries, or profile information. A configured profile proxy is used when available. The returned quote is cached locally for offline display. You can turn off the card in Settings under Appearance & Theme."
+                    )
+                    PolicyParagraph(
+                        "Optional AI or news services are not part of the current app features described here. If introduced, requests will be made only when the feature is enabled and used, and only the information needed to fulfill that request will be sent to the selected provider; its privacy terms will apply."
                     )
                 }
 
                 PolicySection("4. Permissions") {
                     PolicyParagraph(
-                        "AGEN Browser requests only permissions needed for its browser capabilities (such as internet access to load pages and storage/download access when saving files). No background surveillance or unauthorized personal data harvesting is performed."
+                        "AGEN Browser requests permissions needed for internet access and network state, and for media playback and its notifications. Downloads use Android's download facilities. The app does not request location or contacts permissions, and does not perform background surveillance or unauthorized personal data harvesting."
                     )
                 }
 
@@ -183,6 +199,12 @@ fun PrivacyPolicyContent(modifier: Modifier = Modifier) {
                 PolicySection("7. Contact") {
                     PolicyParagraph(
                         "For questions or privacy inquiries regarding AGEN Browser, please reach out through the official project repository or support channel listed on the store listing."
+                    )
+                }
+
+                PolicySection("8. Open-Source Licenses") {
+                    PolicyParagraph(
+                        "AGEN Browser builds upon open-source software, including the Feather Browser project licensed under the MIT License. The upstream copyright attribution (Copyright (c) 2026 Neion) and complete license notice are documented in the repository's NOTICE and LICENSE files."
                     )
                 }
             }
