@@ -7,6 +7,7 @@ import com.example.browser.OmniboxBangs
 import com.example.browser.OmniboxMatchKind
 import com.example.browser.OmniboxMatcher
 import com.example.browser.UrlUtils
+import com.example.analytics.AnonymousUsageTracker
 import com.example.data.BookmarkExportHelper
 import com.example.data.BrowserPreferences
 import com.example.data.model.Bookmark
@@ -143,17 +144,61 @@ class BrowserEnhancementsUnitTest {
         val prefs = BrowserPreferences(context)
         assertTrue(prefs.isStripTrackingParamsEnabled())
         assertTrue(prefs.isSendPrivacySignalsEnabled())
+        assertTrue(prefs.isAnonymousUsageStatsEnabled())
 
         prefs.setStripTrackingParamsEnabled(false)
         prefs.setSendPrivacySignalsEnabled(false)
+        prefs.setAnonymousUsageStatsEnabled(false)
 
         val reloaded = BrowserPreferences(context)
         assertFalse(reloaded.isStripTrackingParamsEnabled())
         assertFalse(reloaded.isSendPrivacySignalsEnabled())
+        assertFalse(reloaded.isAnonymousUsageStatsEnabled())
 
         // Restore defaults
         reloaded.setStripTrackingParamsEnabled(true)
         reloaded.setSendPrivacySignalsEnabled(true)
+        reloaded.setAnonymousUsageStatsEnabled(true)
+    }
+
+    @Test
+    fun anonymousUsageTracker_sendsOnlyAppActiveOncePerTwentyFourHours() {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val prefs = BrowserPreferences(context)
+        prefs.setAnonymousUsageStatsEnabled(true)
+        prefs.setAnonymousUsageLastSentMillis(0L)
+
+        val sentEvents = mutableListOf<String>()
+        var initializationCount = 0
+        var now = 24 * 60 * 60 * 1000L + 100_000L
+        val tracker = AnonymousUsageTracker(
+            context = context,
+            preferences = prefs,
+            initializeSdk = { initializationCount += 1 },
+            eventSender = sentEvents::add,
+            nowMillis = { now }
+        )
+
+        tracker.start()
+        assertEquals(listOf("app_active"), sentEvents)
+        assertEquals(1, initializationCount)
+
+        now += 24 * 60 * 60 * 1000L - 1
+        tracker.start()
+        assertEquals(listOf("app_active"), sentEvents)
+
+        now += 1
+        tracker.start()
+        assertEquals(listOf("app_active", "app_active"), sentEvents)
+
+        tracker.setEnabled(false)
+        now += 24 * 60 * 60 * 1000L
+        tracker.start()
+        assertEquals(listOf("app_active", "app_active"), sentEvents)
+        assertEquals(1, initializationCount)
+
+        prefs.setAnonymousUsageStatsEnabled(true)
+        prefs.setAnonymousUsageLastSentMillis(0L)
     }
 
     @Test

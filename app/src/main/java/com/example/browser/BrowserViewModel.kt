@@ -12,6 +12,7 @@ import android.webkit.URLUtil
 import android.widget.Toast
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.BrowserApplication
 import com.example.data.AppDatabase
 import com.example.data.BrowserPreferences
 import com.example.data.BookmarkExportHelper
@@ -254,6 +255,7 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
     val toolbarPosition = MutableStateFlow(preferences.getToolbarPosition())
     val stripTrackingParams = MutableStateFlow(preferences.isStripTrackingParamsEnabled())
     val sendPrivacySignals = MutableStateFlow(preferences.isSendPrivacySignalsEnabled())
+    val anonymousUsageStats = MutableStateFlow(preferences.isAnonymousUsageStatsEnabled())
     val hideCookieBanners = MutableStateFlow(preferences.isHideCookieBannersEnabled())
     val pageTextZoom = MutableStateFlow(preferences.getDefaultTextZoom())
 
@@ -402,6 +404,11 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
     fun setSendPrivacySignals(enabled: Boolean) {
         sendPrivacySignals.value = enabled
         preferences.setSendPrivacySignalsEnabled(enabled)
+    }
+
+    fun setAnonymousUsageStats(enabled: Boolean) {
+        anonymousUsageStats.value = enabled
+        getApplication<BrowserApplication>().anonymousUsageTracker.setEnabled(enabled)
     }
 
     fun setHideCookieBanners(enabled: Boolean) {

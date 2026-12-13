@@ -74,6 +74,7 @@ fun BrowserScreen(
     val quickShortcuts by viewModel.quickShortcuts.collectAsStateWithLifecycle()
     val stripTrackingParams by viewModel.stripTrackingParams.collectAsStateWithLifecycle()
     val sendPrivacySignals by viewModel.sendPrivacySignals.collectAsStateWithLifecycle()
+    val anonymousUsageStats by viewModel.anonymousUsageStats.collectAsStateWithLifecycle()
     val hideCookieBanners by viewModel.hideCookieBanners.collectAsStateWithLifecycle()
     val pageTextZoom by viewModel.pageTextZoom.collectAsStateWithLifecycle()
     val canReopenClosedTab by viewModel.canReopenClosedTab.collectAsStateWithLifecycle()
@@ -498,6 +499,8 @@ fun BrowserScreen(
                 onToggleStripTrackingParams = { viewModel.setStripTrackingParams(it) },
                 sendPrivacySignals = sendPrivacySignals,
                 onToggleSendPrivacySignals = { viewModel.setSendPrivacySignals(it) },
+                anonymousUsageStats = anonymousUsageStats,
+                onToggleAnonymousUsageStats = { viewModel.setAnonymousUsageStats(it) },
                 hideCookieBanners = hideCookieBanners,
                 onToggleHideCookieBanners = { viewModel.setHideCookieBanners(it) },
                 pageTextZoom = pageTextZoom,

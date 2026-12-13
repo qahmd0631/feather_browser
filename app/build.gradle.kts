@@ -77,6 +77,9 @@ android {
 
   val envVersionCode = System.getenv("APP_VERSION_CODE")?.toIntOrNull() ?: 110
   val envVersionName = System.getenv("APP_VERSION_NAME") ?: "1.0.110"
+  val aptabaseAppKey = System.getenv("APTABASE_APP_KEY")
+    ?.takeIf { it.isNotBlank() }
+    ?: "A-EU-4628308736"
 
   defaultConfig {
     applicationId = "com.agen.browser"
@@ -84,6 +87,7 @@ android {
     targetSdk = 36
     versionCode = envVersionCode
     versionName = envVersionName
+    buildConfigField("String", "APTABASE_APP_KEY", "\"$aptabaseAppKey\"")
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
@@ -164,6 +168,7 @@ dependencies {
   implementation(libs.androidx.media)
   implementation(libs.kotlinx.coroutines.android)
   implementation(libs.kotlinx.coroutines.core)
+  implementation(libs.aptabase.kotlin)
 
   testImplementation(libs.androidx.compose.ui.test.junit4)
   testImplementation(libs.androidx.core)

@@ -31,6 +31,8 @@ class BrowserPreferences(context: Context) {
         private const val KEY_INITIALIZED_SHORTCUT_PROFILES = "pref_initialized_shortcut_profiles"
         private const val KEY_STRIP_TRACKING_PARAMS = "pref_strip_tracking_params"
         private const val KEY_SEND_PRIVACY_SIGNALS = "pref_send_privacy_signals"
+        private const val KEY_ANONYMOUS_USAGE_STATS = "pref_anonymous_usage_stats"
+        private const val KEY_ANONYMOUS_USAGE_LAST_SENT = "pref_anonymous_usage_last_sent"
         private const val KEY_HIDE_COOKIE_BANNERS = "pref_hide_cookie_banners"
         private const val KEY_DEFAULT_TEXT_ZOOM = "pref_default_text_zoom"
     }
@@ -218,6 +220,22 @@ class BrowserPreferences(context: Context) {
 
     fun setSendPrivacySignalsEnabled(enabled: Boolean) {
         prefs.edit().putBoolean(KEY_SEND_PRIVACY_SIGNALS, enabled).apply()
+    }
+
+    fun isAnonymousUsageStatsEnabled(): Boolean {
+        return prefs.getBoolean(KEY_ANONYMOUS_USAGE_STATS, true)
+    }
+
+    fun setAnonymousUsageStatsEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_ANONYMOUS_USAGE_STATS, enabled).apply()
+    }
+
+    fun getAnonymousUsageLastSentMillis(): Long {
+        return prefs.getLong(KEY_ANONYMOUS_USAGE_LAST_SENT, 0L)
+    }
+
+    fun setAnonymousUsageLastSentMillis(timestampMillis: Long) {
+        prefs.edit().putLong(KEY_ANONYMOUS_USAGE_LAST_SENT, timestampMillis).apply()
     }
 
     fun isHideCookieBannersEnabled(): Boolean {

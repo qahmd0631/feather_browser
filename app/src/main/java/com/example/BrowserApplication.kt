@@ -2,12 +2,14 @@ package com.example
 
 import android.app.Application
 import android.system.Os
+import com.example.analytics.AnonymousUsageTracker
 import com.example.browser.DeviceUtils
 import com.example.media.MediaPlaybackService
 import com.example.privacy.WebViewProfileManager
 import java.io.File
 
 class BrowserApplication : Application() {
+    internal val anonymousUsageTracker by lazy { AnonymousUsageTracker(this) }
 
     init {
         configureGraphicsEnvironment()
@@ -21,6 +23,7 @@ class BrowserApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         configureGraphicsEnvironment()
+        anonymousUsageTracker.start()
 
         // Create the media notification channel at process start so it always exists
         // before MediaPlaybackService promotes itself to foreground. On some devices a

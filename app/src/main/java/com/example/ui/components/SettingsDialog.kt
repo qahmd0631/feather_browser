@@ -65,6 +65,8 @@ fun SettingsScreen(
     onToggleStripTrackingParams: (Boolean) -> Unit = {},
     sendPrivacySignals: Boolean = true,
     onToggleSendPrivacySignals: (Boolean) -> Unit = {},
+    anonymousUsageStats: Boolean = true,
+    onToggleAnonymousUsageStats: (Boolean) -> Unit = {},
     hideCookieBanners: Boolean = true,
     onToggleHideCookieBanners: (Boolean) -> Unit = {},
     pageTextZoom: Int = 100,
@@ -699,6 +701,35 @@ fun SettingsScreen(
                     Switch(
                         checked = sendPrivacySignals,
                         onCheckedChange = onToggleSendPrivacySignals
+                    )
+                }
+
+                HorizontalDivider(
+                    modifier = Modifier.padding(vertical = 12.dp),
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)
+                )
+
+                // Anonymous Usage Statistics
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Anonymous Usage Statistics",
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = "Help improve AGEN Browser by sharing a single anonymous daily active signal. No browsing history, URLs, or personal data is ever collected.",
+                            fontSize = 11.5.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Switch(
+                        checked = anonymousUsageStats,
+                        onCheckedChange = onToggleAnonymousUsageStats
                     )
                 }
 
