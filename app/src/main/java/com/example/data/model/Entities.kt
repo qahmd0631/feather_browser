@@ -107,3 +107,33 @@ data class TopSiteDto(
     val title: String,
     val visitCount: Int
 )
+
+@Entity(
+    tableName = "ai_conversations",
+    indices = [androidx.room.Index(value = ["profileId"])]
+)
+data class AiConversation(
+    @PrimaryKey val id: String,
+    val profileId: String,
+    val title: String,
+    val createdAt: Long = System.currentTimeMillis(),
+    val updatedAt: Long = System.currentTimeMillis()
+)
+
+@Entity(
+    tableName = "ai_messages",
+    foreignKeys = [androidx.room.ForeignKey(
+        entity = AiConversation::class,
+        parentColumns = ["id"],
+        childColumns = ["conversationId"],
+        onDelete = androidx.room.ForeignKey.CASCADE
+    )],
+    indices = [androidx.room.Index(value = ["conversationId"])]
+)
+data class AiMessage(
+    @PrimaryKey val id: String,
+    val conversationId: String,
+    val role: String,
+    val text: String,
+    val createdAt: Long = System.currentTimeMillis()
+)

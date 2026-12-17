@@ -79,6 +79,13 @@ fun BrowserScreen(
     val canReopenClosedTab by viewModel.canReopenClosedTab.collectAsStateWithLifecycle()
     val pendingUnlockProfile by viewModel.pendingUnlockProfile.collectAsStateWithLifecycle()
     val activeMediaTabId by MediaSessionManager.activeMediaTabId.collectAsStateWithLifecycle()
+    val aiModelStatus by viewModel.aiModelStatus.collectAsStateWithLifecycle()
+    val aiConversations by viewModel.aiConversations.collectAsStateWithLifecycle()
+    val activeAiConversationId by viewModel.activeAiConversationId.collectAsStateWithLifecycle()
+    val aiMessages by viewModel.aiMessages.collectAsStateWithLifecycle()
+    val aiGenerating by viewModel.aiGenerating.collectAsStateWithLifecycle()
+    val aiStreamText by viewModel.aiStreamText.collectAsStateWithLifecycle()
+    val aiError by viewModel.aiError.collectAsStateWithLifecycle()
 
     var showMenuSheet by remember { mutableStateOf(false) }
     var showClearDataDialog by remember { mutableStateOf(false) }
@@ -434,6 +441,52 @@ fun BrowserScreen(
                     }
                 }
             }
+        }
+
+        if (activeSheet == ActiveSheet.NONE) {
+            FloatingActionButton(
+                onClick = { viewModel.openSheet(ActiveSheet.AI_CHAT) },
+                modifier = Modifier
+                    .align(androidx.compose.ui.Alignment.BottomEnd)
+                    .padding(
+                        end = 16.dp,
+                        bottom = 78.dp
+                    )
+                    .zIndex(20f),
+                containerColor = MaterialTheme.colorScheme.primaryContainer
+            ) {
+                Text("AI", style = MaterialTheme.typography.labelLarge,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+            }
+        }
+
+        AnimatedVisibility(
+            visible = activeSheet == ActiveSheet.AI_CHAT,
+            enter = fadeIn(tween(180)) + slideInVertically(tween(220)) { it },
+            exit = fadeOut(tween(150)) + slideOutVertically(tween(180)) { it }
+        ) {
+            BackHandler(enabled = true) { viewModel.dismissSheet() }
+            AiChatSheet(
+                modelStatus = aiModelStatus,
+                compatibility = viewModel.aiCompatibility(),
+                conversations = aiConversations,
+                activeConversationId = activeAiConversationId,
+                messages = aiMessages,
+                generating = aiGenerating,
+                streamText = aiStreamText,
+                error = aiError,
+                onDownload = { viewModel.downloadAiModel() },
+                onLoad = { viewModel.loadAiModel() },
+                onDeleteModel = { viewModel.deleteAiModel() },
+                onNewConversation = { viewModel.selectAiConversation("") },
+                onSelectConversation = { viewModel.selectAiConversation(it) },
+                onDeleteConversation = { viewModel.deleteAiConversation(it) },
+                onSend = { viewModel.sendAiMessage(it) },
+                onStop = { viewModel.stopAiGeneration() },
+                onClearAll = { viewModel.clearAllAiData() },
+                onDismiss = { viewModel.dismissSheet() },
+                modifier = Modifier.fillMaxSize()
+            )
         }
 
         // Full Screen Overlay Sheets (Keeps underlying WebViews alive and unpaused)

@@ -183,3 +183,39 @@ interface DismissedShortcutDao {
     @Query("DELETE FROM dismissed_shortcuts WHERE profileId = :profileId")
     suspend fun clearDismissedShortcutsForProfile(profileId: String)
 }
+
+@Dao
+interface AiConversationDao {
+    @Query("SELECT * FROM ai_conversations WHERE profileId = :profileId ORDER BY updatedAt DESC")
+    fun getConversations(profileId: String): Flow<List<AiConversation>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertConversation(conversation: AiConversation)
+
+    @Query("UPDATE ai_conversations SET title = :title, updatedAt = :updatedAt WHERE id = :id")
+    suspend fun updateConversation(id: String, title: String, updatedAt: Long)
+
+    @Query("UPDATE ai_conversations SET updatedAt = :updatedAt WHERE id = :id")
+    suspend fun touchConversation(id: String, updatedAt: Long)
+
+    @Query("DELETE FROM ai_conversations WHERE id = :id")
+    suspend fun deleteConversation(id: String)
+
+    @Query("DELETE FROM ai_conversations")
+    suspend fun clearAllConversations()
+}
+
+@Dao
+interface AiMessageDao {
+    @Query("SELECT * FROM ai_messages WHERE conversationId = :conversationId ORDER BY createdAt ASC")
+    fun getMessages(conversationId: String): Flow<List<AiMessage>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertMessage(message: AiMessage)
+
+    @Query("DELETE FROM ai_messages WHERE conversationId = :conversationId")
+    suspend fun deleteMessages(conversationId: String)
+
+    @Query("DELETE FROM ai_messages")
+    suspend fun clearAllMessages()
+}

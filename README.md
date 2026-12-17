@@ -113,6 +113,7 @@ Cookie and site-storage isolation requires WebView 122+. On older WebView versio
 - 🔎 **In-Page Find & Highlight**: Live text search within web pages featuring match indicators and jump navigation.
 - 🌤️ **Live Local Weather Card**: Zero-permission real-time weather forecasts powered by open-meteo using privacy-respecting IP-based geolocation, complete with temperature toggle (°C/°F) and cache efficiency.
 - 💾 **Local-Only Persistence**: Fast Room database with SQLite for bookmarks and history. Zero cloud sync or telemetry.
+- 🤖 **On-Device AI**: Optional MediaPipe local LLM chat with page-context extraction, streamed responses, conversation storage in Room, model download/delete controls, and no external AI API or uploaded conversation data.
 - ⬇️ **Native Download Manager**: Integrated download handler with file opening, progress tracking, and clean directory management.
 
 ---

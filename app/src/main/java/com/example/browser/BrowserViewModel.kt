@@ -25,6 +25,11 @@ import com.example.privacy.UrlSanitizer
 import com.example.privacy.WebViewProfileManager
 import com.example.bitcoin.BitcoinPriceRepository
 import com.example.bitcoin.BitcoinPriceUiState
+import com.example.ai.AiRepository
+import com.example.ai.LocalLlmRuntime
+import com.example.ai.ModelManager
+import com.example.data.model.AiConversation
+import com.example.data.model.AiMessage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
@@ -39,10 +44,31 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
     private val database = AppDatabase.getDatabase(context)
     val repository = BrowserRepository(database, context)
     val privacyManager = PrivacyManager(context, database)
+    val aiRepository = AiRepository(database)
+    val aiModelManager = ModelManager(context)
+    private val aiRuntime = LocalLlmRuntime(context)
+
+    val aiModelStatus = aiModelManager.status
+    private val _activeAiConversationId = MutableStateFlow("")
+    val activeAiConversationId: StateFlow<String> = _activeAiConversationId.asStateFlow()
+    val aiMessages: StateFlow<List<AiMessage>> = _activeAiConversationId
+        .flatMapLatest { conversationId ->
+            if (conversationId.isBlank()) flowOf(emptyList()) else aiRepository.messages(conversationId)
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    private val _aiGenerating = MutableStateFlow(false)
+    val aiGenerating: StateFlow<Boolean> = _aiGenerating.asStateFlow()
+    private val _aiStreamText = MutableStateFlow("")
+    val aiStreamText: StateFlow<String> = _aiStreamText.asStateFlow()
+    private val _aiError = MutableStateFlow<String?>(null)
+    val aiError: StateFlow<String?> = _aiError.asStateFlow()
 
     // Current Active Profile
     private val _currentProfileId = MutableStateFlow("default_personal")
     val currentProfileId: StateFlow<String> = _currentProfileId.asStateFlow()
+    val aiConversations: StateFlow<List<AiConversation>> = _currentProfileId
+        .flatMapLatest { aiRepository.conversations(it) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     // Session-unlocked profile IDs (for profiles protected with requireDeviceAuth)
     private val unlockedProfileIds = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
@@ -1717,7 +1743,143 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
+    fun aiCompatibility() = aiModelManager.compatibility()
+
+    fun downloadAiModel() {
+        viewModelScope.launch(Dispatchers.IO) {
+            aiModelManager.download()
+        }
+    }
+
+    fun deleteAiModel() {
+        aiRuntime.close()
+        aiModelManager.delete()
+    }
+
+    fun loadAiModel() {
+        viewModelScope.launch(Dispatchers.IO) {
+            val error = aiRuntime.load(aiModelManager.modelFile)
+            _aiError.value = error
+        }
+    }
+
+    fun stopAiGeneration() {
+        aiRuntime.stop()
+        _aiGenerating.value = false
+        _aiStreamText.value = ""
+    }
+
+    fun selectAiConversation(conversationId: String) {
+        _activeAiConversationId.value = conversationId
+    }
+
+    fun deleteAiConversation(conversationId: String) {
+        viewModelScope.launch(Dispatchers.IO) {
+            aiRepository.deleteConversation(conversationId)
+            if (_activeAiConversationId.value == conversationId) _activeAiConversationId.value = ""
+        }
+    }
+
+    fun clearAllAiData() {
+        aiRuntime.stop()
+        viewModelScope.launch(Dispatchers.IO) {
+            aiRepository.clearAllAiData()
+            aiRuntime.close()
+            aiModelManager.delete()
+            _activeAiConversationId.value = ""
+            _aiStreamText.value = ""
+            _aiGenerating.value = false
+        }
+    }
+
+    fun sendAiMessage(text: String) {
+        val prompt = text.trim()
+        if (prompt.isBlank() || _aiGenerating.value) return
+        if (!aiModelManager.isInstalled()) {
+            _aiError.value = "Download the local AI model before starting AI."
+            return
+        }
+        viewModelScope.launch(Dispatchers.IO) {
+            var conversationId = _activeAiConversationId.value
+            if (conversationId.isBlank()) {
+                conversationId = "ai_" + UUID.randomUUID()
+                _activeAiConversationId.value = conversationId
+                aiRepository.createConversation(
+                    profileId = _currentProfileId.value,
+                    id = conversationId,
+                    title = prompt.take(80)
+                )
+            }
+            aiRepository.saveMessage(
+                conversationId = conversationId,
+                id = "aim_" + UUID.randomUUID(),
+                role = "user",
+                text = prompt
+            )
+
+            val tabId = _activeTabId.value
+            if (tabId.isNotBlank()) {
+                _webViewActionEvent.emit(WebViewAction.ExtractReaderContent(
+                    targetTabId = tabId,
+                    callback = { article ->
+                        val pageContext = article?.contentText
+                            ?.replace(Regex("\\s+"), " ")
+                            ?.take(12_000)
+                            ?.takeIf { it.isNotBlank() }
+                        val contextualPrompt = if (pageContext != null) {
+                            "Use only the following text from the current page to answer. " +
+                                "Do not invent information outside it.\n\n" +
+                                "CURRENT PAGE:\n$pageContext\n\nQUESTION:\n$prompt"
+                        } else prompt
+                        generateAiResponse(conversationId, contextualPrompt)
+                    }
+                ))
+            } else {
+                generateAiResponse(conversationId, prompt)
+            }
+        }
+    }
+
+    private fun generateAiResponse(conversationId: String, prompt: String) {
+        _aiGenerating.value = true
+        _aiStreamText.value = ""
+        viewModelScope.launch(Dispatchers.IO) {
+            var response = ""
+            aiRuntime.generate(
+                prompt = prompt,
+                onPartial = { partial ->
+                    response += partial
+                    _aiStreamText.value = response
+                },
+                onComplete = {
+                    val finalResponse = response.trim().ifBlank { "The model returned no text." }
+                    viewModelScope.launch(Dispatchers.IO) {
+                        aiRepository.saveMessage(
+                            conversationId = conversationId,
+                            id = "aim_" + UUID.randomUUID(),
+                            role = "assistant",
+                            text = finalResponse
+                        )
+                        _aiStreamText.value = ""
+                        _aiGenerating.value = false
+                        _aiError.value = null
+                    }
+                },
+                onError = { message ->
+                    _aiError.value = message
+                    _aiGenerating.value = false
+                    _aiStreamText.value = ""
+                }
+            )
+        }
+    }
+
     // Sheets management
+    override fun onCleared() {
+        aiRuntime.close()
+        super.onCleared()
+    }
+
     fun openSheet(sheet: ActiveSheet) {
         setBarsVisible(true)
         _activeSheet.value = sheet

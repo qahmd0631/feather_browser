@@ -18,9 +18,11 @@ import com.example.data.model.*
         DownloadItem::class,
         SiteException::class,
         CustomShortcut::class,
-        DismissedShortcut::class
+        DismissedShortcut::class,
+        AiConversation::class,
+        AiMessage::class
     ],
-    version = 6,
+    version = 7,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -32,6 +34,8 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun dismissedShortcutDao(): DismissedShortcutDao
     abstract fun downloadDao(): DownloadDao
     abstract fun privacyDao(): PrivacyDao
+    abstract fun aiConversationDao(): AiConversationDao
+    abstract fun aiMessageDao(): AiMessageDao
 
     companion object {
         @Volatile
@@ -52,6 +56,24 @@ abstract class AppDatabase : RoomDatabase() {
                 db.execSQL("ALTER TABLE browser_profiles ADD COLUMN proxyUrl TEXT NOT NULL DEFAULT ''")
                 db.execSQL("ALTER TABLE browser_profiles ADD COLUMN requireDeviceAuth INTEGER NOT NULL DEFAULT 0")
             }
+
+            internal val MIGRATION_6_7 = object : Migration(6, 7) {
+                override fun migrate(db: SupportSQLiteDatabase) {
+                    db.execSQL(
+                        "CREATE TABLE IF NOT EXISTS ai_conversations (" +
+                            "id TEXT NOT NULL PRIMARY KEY, profileId TEXT NOT NULL, title TEXT NOT NULL, " +
+                            "createdAt INTEGER NOT NULL, updatedAt INTEGER NOT NULL)"
+                    )
+                    db.execSQL("CREATE INDEX IF NOT EXISTS index_ai_conversations_profileId ON ai_conversations(profileId)")
+                    db.execSQL(
+                        "CREATE TABLE IF NOT EXISTS ai_messages (" +
+                            "id TEXT NOT NULL PRIMARY KEY, conversationId TEXT NOT NULL, role TEXT NOT NULL, " +
+                            "text TEXT NOT NULL, createdAt INTEGER NOT NULL, " +
+                            "FOREIGN KEY(conversationId) REFERENCES ai_conversations(id) ON UPDATE NO ACTION ON DELETE CASCADE)"
+                    )
+                    db.execSQL("CREATE INDEX IF NOT EXISTS index_ai_messages_conversationId ON ai_messages(conversationId)")
+                }
+            }
         }
 
         fun getDatabase(context: Context): AppDatabase {
@@ -61,7 +83,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "lightweight_browser.db"
                 )
-                    .addMigrations(MIGRATION_4_5, MIGRATION_5_6)
+                    .addMigrations(MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
                     .fallbackToDestructiveMigration()
                     .build()
                 INSTANCE = instance
