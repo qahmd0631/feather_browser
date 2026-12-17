@@ -56,23 +56,23 @@ abstract class AppDatabase : RoomDatabase() {
                 db.execSQL("ALTER TABLE browser_profiles ADD COLUMN proxyUrl TEXT NOT NULL DEFAULT ''")
                 db.execSQL("ALTER TABLE browser_profiles ADD COLUMN requireDeviceAuth INTEGER NOT NULL DEFAULT 0")
             }
+        }
 
-            internal val MIGRATION_6_7 = object : Migration(6, 7) {
-                override fun migrate(db: SupportSQLiteDatabase) {
-                    db.execSQL(
-                        "CREATE TABLE IF NOT EXISTS ai_conversations (" +
-                            "id TEXT NOT NULL PRIMARY KEY, profileId TEXT NOT NULL, title TEXT NOT NULL, " +
-                            "createdAt INTEGER NOT NULL, updatedAt INTEGER NOT NULL)"
-                    )
-                    db.execSQL("CREATE INDEX IF NOT EXISTS index_ai_conversations_profileId ON ai_conversations(profileId)")
-                    db.execSQL(
-                        "CREATE TABLE IF NOT EXISTS ai_messages (" +
-                            "id TEXT NOT NULL PRIMARY KEY, conversationId TEXT NOT NULL, role TEXT NOT NULL, " +
-                            "text TEXT NOT NULL, createdAt INTEGER NOT NULL, " +
-                            "FOREIGN KEY(conversationId) REFERENCES ai_conversations(id) ON UPDATE NO ACTION ON DELETE CASCADE)"
-                    )
-                    db.execSQL("CREATE INDEX IF NOT EXISTS index_ai_messages_conversationId ON ai_messages(conversationId)")
-                }
+        internal val MIGRATION_6_7 = object : Migration(6, 7) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS ai_conversations (" +
+                        "id TEXT NOT NULL PRIMARY KEY, profileId TEXT NOT NULL, title TEXT NOT NULL, " +
+                        "createdAt INTEGER NOT NULL, updatedAt INTEGER NOT NULL)"
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_ai_conversations_profileId ON ai_conversations(profileId)")
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS ai_messages (" +
+                        "id TEXT NOT NULL PRIMARY KEY, conversationId TEXT NOT NULL, role TEXT NOT NULL, " +
+                        "text TEXT NOT NULL, createdAt INTEGER NOT NULL, " +
+                        "FOREIGN KEY(conversationId) REFERENCES ai_conversations(id) ON UPDATE NO ACTION ON DELETE CASCADE)"
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_ai_messages_conversationId ON ai_messages(conversationId)")
             }
         }
 

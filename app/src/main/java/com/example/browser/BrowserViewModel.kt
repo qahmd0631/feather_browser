@@ -66,9 +66,6 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
     // Current Active Profile
     private val _currentProfileId = MutableStateFlow("default_personal")
     val currentProfileId: StateFlow<String> = _currentProfileId.asStateFlow()
-    val aiConversations: StateFlow<List<AiConversation>> = _currentProfileId
-        .flatMapLatest { aiRepository.conversations(it) }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     // Session-unlocked profile IDs (for profiles protected with requireDeviceAuth)
     private val unlockedProfileIds = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
@@ -78,6 +75,12 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
     // Is in Temporary Private / Incognito Mode
     private val _isPrivateMode = MutableStateFlow(false)
     val isPrivateMode: StateFlow<Boolean> = _isPrivateMode.asStateFlow()
+
+    val aiConversations: StateFlow<List<AiConversation>> =
+        combine(_currentProfileId, _isPrivateMode) { profileId, privateMode ->
+            if (privateMode) "private_session" else profileId
+        }.flatMapLatest { aiRepository.conversations(it) }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     // Profiles Flow from DB
     val profiles: StateFlow<List<BrowserProfile>> = repository.profiles
@@ -662,6 +665,7 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
         _activeTabState.value = null
         loadTabsForProfile(profileId)
         if (wasPrivate) clearPrivateSessionAsync()
+        if (wasPrivate) clearPrivateAiSession()
         dismissSheet()
     }
 
@@ -722,8 +726,18 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
             // Private browsing ends when the mode is left: discard its tabs and its
             // isolated cookie/storage jar instead of silently resurrecting them later.
             clearPrivateSessionAsync()
+            clearPrivateAiSession()
         }
         dismissSheet()
+    }
+
+    private fun clearPrivateAiSession() {
+        aiRuntime.stop()
+        _activeAiConversationId.value = ""
+        _aiStreamText.value = ""
+        viewModelScope.launch(Dispatchers.IO) {
+            aiRepository.clearAiDataForProfile("private_session")
+        }
     }
 
     fun createNewProfile(
@@ -815,19 +829,20 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
         isPrivate: Boolean = _isPrivateMode.value,
         autoDismiss: Boolean = true
     ) {
+        val tabId = UUID.randomUUID().toString()
+        val newTab = BrowserTab(
+            id = tabId,
+            profileId = profileId,
+            url = url,
+            title = if (url.isBlank()) "New Tab" else url,
+            isPrivate = isPrivate
+        )
+        if (!isPrivate) {
+            _normalTabs.update { tabs -> tabs + newTab }
+        }
+        activateTab(newTab, autoDismiss)
         viewModelScope.launch {
-            val tabId = UUID.randomUUID().toString()
-            val newTab = BrowserTab(
-                id = tabId,
-                profileId = profileId,
-                url = url,
-                title = if (url.isBlank()) "New Tab" else url,
-                isPrivate = isPrivate
-            )
             repository.saveTab(newTab)
-            // Activate from the inserted value rather than waiting for Room's Flow
-            // emission; this keeps the new-tab action visually immediate.
-            activateTab(newTab, autoDismiss)
         }
     }
 
@@ -868,36 +883,49 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
         val candidate = _recentlyClosedTabs.value.firstOrNull { it.profileId == profileId } ?: return
         _recentlyClosedTabs.update { list -> list.filterNot { it.id == candidate.id } }
 
+        val restoredTab = candidate.copy(
+            id = UUID.randomUUID().toString(),
+            lastAccessedAt = System.currentTimeMillis(),
+            isPrivate = false
+        )
+        _normalTabs.update { tabs -> listOf(restoredTab) + tabs.filterNot { it.id == restoredTab.id } }
+        activateTab(restoredTab, autoDismiss = false)
         viewModelScope.launch {
-            val restoredTab = candidate.copy(
-                id = UUID.randomUUID().toString(),
-                lastAccessedAt = System.currentTimeMillis(),
-                isPrivate = false
-            )
             repository.saveTab(restoredTab)
-            activateTab(restoredTab, autoDismiss = false)
         }
     }
 
     fun closeTab(tabId: String) {
-        viewModelScope.launch {
-            val allTabs = currentTabs.value
-            val closedIndex = allTabs.indexOfFirst { it.id == tabId }
-            val closedTab = allTabs.getOrNull(closedIndex)
-            if (closedTab != null) {
-                // Capture latest live URL/title if closing the currently active tab
-                val liveTab = if (_activeTabState.value?.id == tabId) {
-                    val state = _activeTabState.value!!
-                    closedTab.copy(
-                        url = state.url.ifBlank { closedTab.url },
-                        title = state.title.ifBlank { closedTab.title },
-                        isDesktopMode = state.isDesktopMode
-                    )
-                } else {
-                    closedTab
-                }
-                pushClosedTabForUndo(liveTab)
+        val allTabs = currentTabs.value
+        val closedIndex = allTabs.indexOfFirst { it.id == tabId }
+        val closedTab = allTabs.getOrNull(closedIndex)
+        if (closedTab != null) {
+            val liveTab = if (_activeTabState.value?.id == tabId) {
+                val state = _activeTabState.value!!
+                closedTab.copy(
+                    url = state.url.ifBlank { closedTab.url },
+                    title = state.title.ifBlank { closedTab.title },
+                    isDesktopMode = state.isDesktopMode
+                )
+            } else {
+                closedTab
             }
+            pushClosedTabForUndo(liveTab)
+        }
+
+        val remaining = allTabs.filter { it.id != tabId }
+        if (remaining.isNotEmpty()) {
+            if (_activeTabId.value == tabId) {
+                val nextIndex = (if (closedIndex >= 0) closedIndex else 0)
+                    .coerceAtMost(remaining.size - 1)
+                selectTab(remaining[nextIndex].id, autoDismiss = false)
+            }
+        } else {
+            _activeTabId.value = ""
+            _activeTabState.value = null
+        }
+
+        viewModelScope.launch {
             repository.deleteTab(tabId)
             navigationStates.remove(tabId)
             recordedHistoryUrls.remove(tabId)
@@ -909,17 +937,6 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
                     com.example.media.MediaSessionManager.onMediaEnded(context, tabId)
                 }
             } catch (e: Throwable) { }
-            val remaining = allTabs.filter { it.id != tabId }
-            if (remaining.isNotEmpty()) {
-                if (_activeTabId.value == tabId) {
-                    val nextIndex = (if (closedIndex >= 0) closedIndex else 0)
-                        .coerceAtMost(remaining.size - 1)
-                    selectTab(remaining[nextIndex].id, autoDismiss = false)
-                }
-            } else {
-                _activeTabId.value = ""
-                _activeTabState.value = null
-            }
         }
     }
 
@@ -1004,6 +1021,33 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
                         searchMatchCurrent = 0,
                         searchMatchCount = 0
                     )
+                }
+            }
+
+            val liveTab = BrowserTab(
+                id = tabId,
+                profileId = if (_isPrivateMode.value) "private_session" else _currentProfileId.value,
+                url = secureUrl,
+                title = secureUrl,
+                isPrivate = _isPrivateMode.value
+            )
+            if (_isPrivateMode.value) {
+                // Private tabs are persisted in the private Room flow for runtime restoration,
+                // but navigation remains immediately reflected by activation.
+            } else {
+                _normalTabs.update { tabs ->
+                    val existing = tabs.indexOfFirst { it.id == tabId }
+                    if (existing >= 0) {
+                        tabs.mapIndexed { index, tab ->
+                            if (index == existing) tab.copy(
+                                url = secureUrl,
+                                title = secureUrl,
+                                lastAccessedAt = System.currentTimeMillis()
+                            ) else tab
+                        }
+                    } else {
+                        tabs + liveTab
+                    }
                 }
             }
             viewModelScope.launch {
@@ -1785,7 +1829,6 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
         viewModelScope.launch(Dispatchers.IO) {
             aiRepository.clearAllAiData()
             aiRuntime.close()
-            aiModelManager.delete()
             _activeAiConversationId.value = ""
             _aiStreamText.value = ""
             _aiGenerating.value = false
@@ -1800,12 +1843,19 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
             return
         }
         viewModelScope.launch(Dispatchers.IO) {
+            if (!aiRuntime.isLoaded()) {
+                val loadError = aiRuntime.load(aiModelManager.modelFile)
+                if (loadError != null) {
+                    _aiError.value = loadError
+                    return@launch
+                }
+            }
             var conversationId = _activeAiConversationId.value
             if (conversationId.isBlank()) {
                 conversationId = "ai_" + UUID.randomUUID()
                 _activeAiConversationId.value = conversationId
                 aiRepository.createConversation(
-                    profileId = _currentProfileId.value,
+                    profileId = if (_isPrivateMode.value) "private_session" else _currentProfileId.value,
                     id = conversationId,
                     title = prompt.take(80)
                 )

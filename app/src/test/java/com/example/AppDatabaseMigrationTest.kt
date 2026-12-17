@@ -48,7 +48,11 @@ class AppDatabaseMigrationTest {
             AppDatabase::class.java,
             "feather_migration_test.db"
         )
-            .addMigrations(AppDatabase.MIGRATION_4_5, AppDatabase.MIGRATION_5_6)
+            .addMigrations(
+                AppDatabase.MIGRATION_4_5,
+                AppDatabase.MIGRATION_5_6,
+                AppDatabase.MIGRATION_6_7
+            )
             .allowMainThreadQueries()
             .build()
 
@@ -66,6 +70,33 @@ class AppDatabaseMigrationTest {
         assertTrue("New WebRTC leak shield default must be enabled", profile.webRtcProtectionEnabled)
         assertEquals("", profile.proxyUrl)
         assertEquals(false, profile.requireDeviceAuth)
+    }
+
+    @Test
+    fun migration4To7_createsAiTables() = runBlocking {
+        database = Room.databaseBuilder(
+            context,
+            AppDatabase::class.java,
+            "feather_migration_test.db"
+        )
+            .addMigrations(
+                AppDatabase.MIGRATION_4_5,
+                AppDatabase.MIGRATION_5_6,
+                AppDatabase.MIGRATION_6_7
+            )
+            .allowMainThreadQueries()
+            .build()
+
+        database!!.openHelper.writableDatabase
+        val conversationTable = database!!.openHelper.readableDatabase.query(
+            "SELECT name FROM sqlite_master WHERE type='table' AND name='ai_conversations'"
+        )
+        assertTrue("AI conversations table must exist after migration", conversationTable.use { it.moveToFirst() })
+
+        val messageTable = database!!.openHelper.readableDatabase.query(
+            "SELECT name FROM sqlite_master WHERE type='table' AND name='ai_messages'"
+        )
+        assertTrue("AI messages table must exist after migration", messageTable.use { it.moveToFirst() })
     }
 
     private fun createVersion4Database(file: File) {

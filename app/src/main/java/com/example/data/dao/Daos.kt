@@ -203,6 +203,9 @@ interface AiConversationDao {
 
     @Query("DELETE FROM ai_conversations")
     suspend fun clearAllConversations()
+
+    @Query("DELETE FROM ai_conversations WHERE profileId = :profileId")
+    suspend fun clearConversationsForProfile(profileId: String)
 }
 
 @Dao

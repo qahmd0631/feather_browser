@@ -12,6 +12,8 @@ class LocalLlmRuntime(private val context: Context) : AutoCloseable {
     private var session: LlmInferenceSession? = null
     @Volatile private var stopped = false
 
+    fun isLoaded(): Boolean = synchronized(lock) { inference != null && session != null }
+
     fun load(modelFile: File): String? = synchronized(lock) {
         if (!modelFile.isFile || modelFile.length() != ModelManager.EXPECTED_MODEL_SIZE_BYTES) {
             return "The downloaded model is missing or incomplete."

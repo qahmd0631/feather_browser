@@ -43,4 +43,8 @@ class AiRepository(private val database: AppDatabase) {
         database.aiMessageDao().clearAllMessages()
         database.aiConversationDao().clearAllConversations()
     }
+
+    suspend fun clearAiDataForProfile(profileId: String) = withContext(Dispatchers.IO) {
+        database.aiConversationDao().clearConversationsForProfile(profileId)
+    }
 }
