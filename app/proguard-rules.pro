@@ -16,3 +16,7 @@
 -keepattributes SourceFile,LineNumberTable
 -renamesourcefileattribute SourceFile
 
+# MediaPipe Tasks GenAI references AutoValue annotations that are not present
+# at runtime. These classes are compile-time metadata, not application APIs.
+-dontwarn com.google.auto.value.**
+
