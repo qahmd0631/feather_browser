@@ -80,6 +80,7 @@ fun BrowserScreen(
     val pendingUnlockProfile by viewModel.pendingUnlockProfile.collectAsStateWithLifecycle()
     val activeMediaTabId by MediaSessionManager.activeMediaTabId.collectAsStateWithLifecycle()
     val aiModelStatus by viewModel.aiModelStatus.collectAsStateWithLifecycle()
+    val aiLoaded by viewModel.aiLoaded.collectAsStateWithLifecycle()
     val aiConversations by viewModel.aiConversations.collectAsStateWithLifecycle()
     val activeAiConversationId by viewModel.activeAiConversationId.collectAsStateWithLifecycle()
     val aiMessages by viewModel.aiMessages.collectAsStateWithLifecycle()
@@ -469,6 +470,7 @@ fun BrowserScreen(
             AiChatSheet(
                 modelStatus = aiModelStatus,
                 compatibility = viewModel.aiCompatibility(),
+                aiLoaded = aiLoaded,
                 conversations = aiConversations,
                 activeConversationId = activeAiConversationId,
                 messages = aiMessages,
@@ -483,6 +485,11 @@ fun BrowserScreen(
                 onDeleteConversation = { viewModel.deleteAiConversation(it) },
                 onSend = { viewModel.sendAiMessage(it) },
                 onStop = { viewModel.stopAiGeneration() },
+                onRegenerate = { viewModel.regenerateAiResponse() },
+                onSummarizePage = { viewModel.summarizeCurrentPage() },
+                onExplainPage = { viewModel.explainCurrentPage() },
+                onExplainSelection = { viewModel.explainSelectedText() },
+                onTranslateSelection = { language -> viewModel.translateSelectionOrPage(language) },
                 onClearAll = { viewModel.clearAllAiData() },
                 onDismiss = { viewModel.dismissSheet() },
                 modifier = Modifier.fillMaxSize()

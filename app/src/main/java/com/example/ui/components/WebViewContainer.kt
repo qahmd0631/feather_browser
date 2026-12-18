@@ -643,6 +643,10 @@ fun WebViewContainer(
                                 var title = document.querySelector('h1')?.innerText || document.title || '';
                                 var byline = document.querySelector('.byline, .author, [rel="author"], [itemprop="author"]')?.innerText || '';
                                 var article = document.querySelector('article, main, [role="main"], .post-content, .article-body, .entry-content');
+                                var headings = Array.from(document.querySelectorAll('h1,h2,h3'))
+                                    .map(function(h) { return h.innerText.trim(); })
+                                    .filter(function(h) { return h.length > 0; })
+                                    .slice(0, 30);
                                 var text = '';
                                 if (article) {
                                     text = article.innerText;
@@ -658,6 +662,8 @@ fun WebViewContainer(
                                 return JSON.stringify({
                                     title: title.trim(),
                                     byline: byline.trim(),
+                                    headings: headings,
+                                    url: location.href,
                                     text: text.substring(0, 50000).trim()
                                 });
                             } catch (e) {
@@ -695,6 +701,19 @@ fun WebViewContainer(
                         } catch (e: Exception) {
                             action.callback(null)
                         }
+                    }
+                }
+                is WebViewAction.ExtractSelectedText -> {
+                    webView.evaluateJavascript(
+                        "(function(){ try { return JSON.stringify((window.getSelection ? window.getSelection().toString() : '').substring(0, 8000)); } catch(e) { return '\"\"'; } })();"
+                    ) { result ->
+                        val selectedText = try {
+                            if (result == null || result == "null") null
+                            else org.json.JSONTokener(result).nextValue().toString().takeIf { it.isNotBlank() }
+                        } catch (_: Throwable) {
+                            null
+                        }
+                        action.callback(selectedText)
                     }
                 }
             }

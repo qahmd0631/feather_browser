@@ -51,6 +51,9 @@ class ModelManager(private val context: Context) {
 
     fun isInstalled(): Boolean = modelFile.isFile && modelFile.length() == EXPECTED_MODEL_SIZE_BYTES
 
+    fun installedSizeBytes(): Long =
+        if (modelFile.isFile) modelFile.length() else 0L
+
     fun compatibility(): ModelCompatibility {
         val memory = ActivityManager.MemoryInfo()
         val activityManager = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager

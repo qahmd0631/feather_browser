@@ -49,6 +49,9 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
     private val aiRuntime = LocalLlmRuntime(context)
 
     val aiModelStatus = aiModelManager.status
+    private val _aiLoaded = MutableStateFlow(false)
+    val aiLoaded: StateFlow<Boolean> = _aiLoaded.asStateFlow()
+    private var lastAiPrompt: String = ""
     private val _activeAiConversationId = MutableStateFlow("")
     val activeAiConversationId: StateFlow<String> = _activeAiConversationId.asStateFlow()
     val aiMessages: StateFlow<List<AiMessage>> = _activeAiConversationId
@@ -733,6 +736,8 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
 
     private fun clearPrivateAiSession() {
         aiRuntime.stop()
+        aiRuntime.close()
+        _aiLoaded.value = false
         _activeAiConversationId.value = ""
         _aiStreamText.value = ""
         viewModelScope.launch(Dispatchers.IO) {
@@ -1797,12 +1802,14 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
 
     fun deleteAiModel() {
         aiRuntime.close()
+        _aiLoaded.value = false
         aiModelManager.delete()
     }
 
     fun loadAiModel() {
         viewModelScope.launch(Dispatchers.IO) {
             val error = aiRuntime.load(aiModelManager.modelFile)
+            _aiLoaded.value = error == null
             _aiError.value = error
         }
     }
@@ -1810,7 +1817,58 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
     fun stopAiGeneration() {
         aiRuntime.stop()
         _aiGenerating.value = false
-        _aiStreamText.value = ""
+    }
+
+    fun regenerateAiResponse() {
+        if (lastAiPrompt.isBlank() || _aiGenerating.value) return
+        sendAiMessage(lastAiPrompt)
+    }
+
+    fun summarizeCurrentPage() {
+        sendAiMessage("Summarize this page in clear bullet points. Include the main arguments and important facts.")
+    }
+
+    fun explainCurrentPage() {
+        sendAiMessage("Explain this page in simple language. Identify its main ideas and explain any important details.")
+    }
+
+    fun translateSelectionOrPage(language: String) {
+        val prompt = "Translate the selected text or, if no text is selected, the most important part of this page into $language. Preserve names and technical terms."
+        val tabId = _activeTabId.value
+        if (tabId.isBlank()) {
+            sendAiMessage(prompt)
+            return
+        }
+        viewModelScope.launch(Dispatchers.IO) {
+            _webViewActionEvent.emit(WebViewAction.ExtractSelectedText(
+                targetTabId = tabId,
+                callback = { selectedText ->
+                    val selection = selectedText?.replace(Regex("\\s+"), " ")?.take(8_000)?.takeIf { it.isNotBlank() }
+                    sendAiMessage(if (selection != null) "$prompt\n\nSELECTED TEXT:\n$selection" else prompt)
+                }
+            ))
+        }
+    }
+
+    fun explainSelectedText() {
+        val tabId = _activeTabId.value
+        if (tabId.isBlank()) {
+            _aiError.value = "Open a webpage before explaining selected text."
+            return
+        }
+        viewModelScope.launch(Dispatchers.IO) {
+            _webViewActionEvent.emit(WebViewAction.ExtractSelectedText(
+                targetTabId = tabId,
+                callback = { selectedText ->
+                    val selection = selectedText?.replace(Regex("\\s+"), " ")?.take(8_000)?.takeIf { it.isNotBlank() }
+                    if (selection == null) {
+                        _aiError.value = "Select text on the page first."
+                    } else {
+                        sendAiMessage("Explain this selected text clearly in simple language:\n\n$selection")
+                    }
+                }
+            ))
+        }
     }
 
     fun selectAiConversation(conversationId: String) {
@@ -1829,6 +1887,8 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
         viewModelScope.launch(Dispatchers.IO) {
             aiRepository.clearAllAiData()
             aiRuntime.close()
+            _aiLoaded.value = false
+            lastAiPrompt = ""
             _activeAiConversationId.value = ""
             _aiStreamText.value = ""
             _aiGenerating.value = false
@@ -1838,6 +1898,7 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
     fun sendAiMessage(text: String) {
         val prompt = text.trim()
         if (prompt.isBlank() || _aiGenerating.value) return
+        lastAiPrompt = prompt
         if (!aiModelManager.isInstalled()) {
             _aiError.value = "Download the local AI model before starting AI."
             return
@@ -1879,7 +1940,9 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
                         val contextualPrompt = if (pageContext != null) {
                             "Use only the following text from the current page to answer. " +
                                 "Do not invent information outside it.\n\n" +
-                                "CURRENT PAGE:\n$pageContext\n\nQUESTION:\n$prompt"
+                                "PAGE TITLE: ${article?.title ?: _activeTabState.value?.title.orEmpty()}\n" +
+                                "PAGE DOMAIN: ${article?.domain.orEmpty()}\n" +
+                                "CURRENT PAGE TEXT:\n$pageContext\n\nQUESTION:\n$prompt"
                         } else prompt
                         generateAiResponse(conversationId, contextualPrompt)
                     }
@@ -1992,6 +2055,10 @@ sealed class WebViewAction {
     ) : WebViewAction()
     data class ExtractReaderContent(
         val callback: (ReaderArticle?) -> Unit,
+        override val targetTabId: String? = null
+    ) : WebViewAction()
+    data class ExtractSelectedText(
+        val callback: (String?) -> Unit,
         override val targetTabId: String? = null
     ) : WebViewAction()
 }
